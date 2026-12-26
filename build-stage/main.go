@@ -277,15 +277,19 @@ func (r *stageRoot) run(command ...string) {
 				}
 			}
 		}
-		var binds []bind
-		service := map[string]any{"name": "step", "command": command, "wait": true, "unlimited_log": true}
+		// confined refuses a null, so each list is empty where it holds nothing. A stage's command is often a static
+		// program that runs dynamically linked tools, whose loader maps their libraries executable.
+		binds := []bind{}
+		service := map[string]any{"name": "step", "command": command, "wait": true, "unlimited_log": true,
+			"disabled_defaults": []string{"executable_mapping_block"}}
 		if r.disconnected {
 			service["private_network_namespace"] = struct{}{}
 		} else {
 			binds = append(binds, bind{Source: "/etc/resolv.conf", Target: "/etc/resolv.conf"})
 		}
 		binds = append(binds, r.binds...)
-		service["environment"] = func() (variables []string) {
+		service["environment"] = func() []string {
+			variables := []string{}
 			for _, name := range slices.Sorted(maps.Keys(environment)) {
 				variables = append(variables, name+"="+environment[name])
 			}
