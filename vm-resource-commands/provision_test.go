@@ -130,7 +130,9 @@ func TestProvisionCreatesTheDeployment(t *testing.T) {
 	for key, want := range map[string][]string{
 		"mail.example.org A": {"192.0.2.7"}, "vm.example.org A": nil, ".example.net MX": {"10 mail.example.org."},
 		".example.org TXT": {`"google-site-verification=x"`, `"v=spf1 include:amazonses.com -all"`}, "www.example.org MX": {"0 ."},
-		"mta-sts.example.net A": {"192.0.2.7"}, "mta-sts.example.net CAA": records["mta-sts.example.org CAA"], "_mta-sts.example.net TXT": records["_mta-sts.example.org TXT"],
+		"mta-sts.example.net A":  {"192.0.2.7"},
+		"_dmarc.example.net TXT": {`"v=DMARC1; p=none; rua=mailto:reports@example.org"`}, "_smtp._tls.example.org TXT": {`"v=TLSRPTv1; rua=mailto:reports@example.org"`},
+		"example.net._report._dmarc.example.org TXT": {`"v=DMARC1"`}, "mta-sts.example.net CAA": records["mta-sts.example.org CAA"], "_mta-sts.example.net TXT": records["_mta-sts.example.org TXT"],
 	} {
 		if !slices.Equal(records[key], want) {
 			t.Errorf("%s holds %v, want %v", key, records[key], want)

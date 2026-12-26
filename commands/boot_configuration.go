@@ -26,6 +26,12 @@ func PGPKeyNameOf(domain string) string {
 	return "openpgpkey." + domain
 }
 
+// ReportAddressOf returns the address that takes the domain's DMARC and TLS reports, which solomail hands
+// to report-server.
+func ReportAddressOf(domain string) string {
+	return "reports@" + domain
+}
+
 // tailscaleAuthKey is the path where BootConfiguration writes the auth key for TailscaleUp.
 const tailscaleAuthKey = "/run/boot-configuration/tailscale-auth-key"
 
@@ -162,7 +168,7 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 	solomailArguments := []string{"-hostname", "mail." + domain, "-recipients", recipients, "-user", mailUser, "-relay", relayHost + ":465",
 		"-relay-user", relayUsername, "-dkim-domain", domain, "-dkim-selector", dkimSelector,
 		"-mta-sts-mode", mtaSTSMode, "-mta-sts-max-age", mtaSTSMaxAge,
-		"-delivery-socket", "/run/report-deliveries/socket", "-report-addresses", "reports@" + domain}
+		"-delivery-socket", "/run/report-deliveries/socket", "-report-addresses", ReportAddressOf(domain)}
 	if publishesPGPKey {
 		solomailArguments = append(solomailArguments, "-pgp-public-key", "/"+PGPPublicKeyFile)
 	}
