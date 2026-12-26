@@ -1,8 +1,11 @@
 package main
 
 import (
+	"encoding/pem"
+	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -43,5 +46,30 @@ func TestCheckVersion(t *testing.T) {
 		if err := checkVersion(test.makefile, releasePattern.FindStringSubmatch(test.release)); (err != nil) != test.fails {
 			t.Errorf("%s: %v", test.release, err)
 		}
+	}
+}
+
+func TestKeepCertificateAloneDropsTheKeyInsideTheTree(t *testing.T) {
+	tree, outside := t.TempDir(), t.TempDir()+"/file"
+	key := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: []byte("key")})
+	certificate := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: []byte("certificate")})
+	both := append(slices.Clone(key), certificate...)
+	if err := errors.Join(os.WriteFile(tree+"/signing_key.pem", both, 0o600), os.WriteFile(tree+"/key.pem", key, 0o600),
+		os.WriteFile(outside, both, 0o600), os.Symlink(outside, tree+"/link.pem")); err != nil {
+		t.Fatal(err)
+	}
+	if err := keepCertificateAlone(tree, "signing_key.pem"); err != nil {
+		t.Fatal(err)
+	}
+	if content, err := os.ReadFile(tree + "/signing_key.pem"); err != nil || !slices.Equal(content, certificate) {
+		t.Errorf("kept %q, %v", content, err)
+	}
+	for _, name := range []string{"key.pem", "link.pem"} {
+		if err := keepCertificateAlone(tree, name); err == nil {
+			t.Errorf("%s passed", name)
+		}
+	}
+	if content, err := os.ReadFile(outside); err != nil || !slices.Equal(content, both) {
+		t.Errorf("wrote outside the tree: %q, %v", content, err)
 	}
 }

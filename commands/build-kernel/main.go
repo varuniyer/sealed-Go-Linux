@@ -4,6 +4,7 @@ package main
 
 import (
 	"cmp"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"os"
@@ -146,16 +147,34 @@ func build(release string) error {
 	for _, step := range [][]string{
 		append(kconfig.MakeLLVM, "-j"+strconv.Itoa(runtime.NumCPU()), "Image", "modules"),
 		append(kconfig.MakeLLVM, "INSTALL_MOD_PATH="+kernelTreeDirectory+"/installed/usr", "INSTALL_MOD_STRIP=1", "modules_install"),
-		// The signing key has signed the modules, so the tree keeps the certificate alone.
-		{"openssl", "x509", "-in", "certs/signing_key.pem", "-out", "certs/certificate.pem"},
-		{"cp", "certs/certificate.pem", "certs/signing_key.pem"},
 		{"cp", ".config", "base.config"},
 	} {
 		if err := asNobody(step...); err != nil {
 			return err
 		}
 	}
-	return nil
+	// The signing key has signed the modules, so the tree keeps the certificate alone.
+	return keepCertificateAlone(kernelTreeDirectory, "certs/signing_key.pem")
+}
+
+// keepCertificateAlone rewrites the file of the tree to its first PEM certificate. The tree's build scripts can put
+// a link there, and the root confines this write by root to the tree.
+func keepCertificateAlone(tree, name string) error {
+	root, err := os.OpenRoot(tree)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	content, err := root.ReadFile(name)
+	if err != nil {
+		return err
+	}
+	for block, rest := pem.Decode(content); block != nil; block, rest = pem.Decode(rest) {
+		if block.Type == "CERTIFICATE" {
+			return root.WriteFile(name, pem.EncodeToMemory(block), 0o644)
+		}
+	}
+	return fmt.Errorf("%s holds no certificate", name)
 }
 
 func main() {
