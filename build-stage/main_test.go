@@ -2,7 +2,9 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 )
@@ -45,5 +47,19 @@ func TestCopyMergesAndKeepsLinks(t *testing.T) {
 	must(err)
 	if len(entries) != 0 {
 		t.Error("a file landed outside the tree")
+	}
+}
+
+func TestACommandIsReadApartFromTheStages(t *testing.T) {
+	if os.Getenv("RUN_MAIN") != "" {
+		os.Args = []string{"build-stage", "-in", "source-builder", "--", "mkfs.erofs"}
+		main()
+		return
+	}
+	run := exec.Command(os.Args[0], "-test.run=^TestACommandIsReadApartFromTheStages$")
+	run.Env = append(os.Environ(), "RUN_MAIN=1")
+	// The arguments leave out -work, so main stops at its usage line once it has read them.
+	if output, err := run.CombinedOutput(); err == nil || !strings.Contains(string(output), "Run the program as") {
+		t.Errorf("returned %v with %q", err, output)
 	}
 }

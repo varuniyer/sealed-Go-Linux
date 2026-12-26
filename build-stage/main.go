@@ -388,11 +388,12 @@ func main() {
 		copies[source] = destination
 		return nil
 	})
-	flag.Parse()
-	operands, command := flag.Args(), []string(nil)
-	if separator := slices.Index(operands, "--"); separator >= 0 {
-		operands, command = operands[:separator], operands[separator+1:]
+	// The flag package consumes a "--" that directly follows the flags, so the command is split off before it parses.
+	beforeCommand, command := os.Args[1:], []string(nil)
+	if separator := slices.Index(beforeCommand, "--"); separator >= 0 {
+		beforeCommand, command = beforeCommand[:separator], beforeCommand[separator+1:]
 	}
+	flag.CommandLine.Parse(beforeCommand)
 	arguments := map[string]string{}
 	var targets []*stage
 	findStage := func(name string) *stage {
@@ -402,7 +403,7 @@ func main() {
 		}
 		return stages[index]
 	}
-	for _, operand := range operands {
+	for _, operand := range flag.Args() {
 		if name, value, ok := strings.Cut(operand, "="); ok {
 			arguments[name] = value
 		} else {
