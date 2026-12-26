@@ -21,11 +21,7 @@ const (
 const caddyRepository = "caddyserver/caddy"
 
 func stage(arguments ...string) error {
-	repository, err := os.Getwd()
-	if err != nil {
-		return err
-	}
-	return run(buildstage.CommandLine(repository, append([]string{"-source-builder", builderTree}, arguments...)...)...)
+	return run(buildstage.CommandLine(append([]string{"-source-builder", builderTree}, arguments...)...)...)
 }
 
 func (b *build) llvmArguments() []string {

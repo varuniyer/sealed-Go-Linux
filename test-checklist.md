@@ -21,7 +21,7 @@ Each item names a claim of AGENTS.md and the run or check that settles it.
 - Two publisher runs that overlap leave a published builder whose signature verifies, and the later run's digest recorded.
 - A replaced `builder-digest` parameter starts a build through the `sealed-go-linux-build-builder` rule, and the first one starts none.
 - A build instance mounts the fetched builder, assembles every stage from it under SELinux enforcing, relinks the kernel, runs the release tools without a network, and runs the image's tailscaled for the release test. `build-image` has run only against a fake machine.
-- A stage's command gets no answer from IMDS in the unit that `build-stage` runs in.
+- A stage's command gets no answer from IMDS in the scope that `build-stage` runs in.
 
 ## The first release tests
 

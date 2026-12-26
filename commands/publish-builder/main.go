@@ -65,7 +65,7 @@ func publish(ctx context.Context, region string, repositories []string) error {
 		return execute.TrimmedOutput(exec.CommandContext(ctx, commandLine[0], commandLine[1:]...))
 	}
 	stage := func(arguments ...string) (string, error) {
-		return output(buildstage.CommandLine(root, arguments...)...)
+		return output(buildstage.CommandLine(arguments...)...)
 	}
 
 	// The builder's inputs are the toolchain's releases, the UBI image's packages, the CA certificates' module, and
