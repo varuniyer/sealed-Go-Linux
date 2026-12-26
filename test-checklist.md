@@ -44,7 +44,7 @@ Each item names a claim of AGENTS.md and the run or check that settles it.
 - Caddy sends `Strict-Transport-Security` on an alias domain's redirect over TLS. A request to an alias domain must show the header.
 - Caddy requests a certificate for an alias domain's MTA-STS name. A new alias domain must receive one.
 - With a PGP public key in the repository, Caddy requests a certificate for `openpgpkey.<DOMAIN>`, and a mail client finds the key from the address. `gpg --locate-keys` must find it on a deployment.
-- The boot-configuration and tailscale-up services of `vm-boot` have run against a fake IMDS, Parameter Store, and `tailscale`. The first boot must show each succeed with real AWS and tailnet answers.
+- The boot-configuration and tailscale-up services have run against a fake IMDS, Parameter Store, and `tailscale`. The first boot must show each succeed with real AWS and tailnet answers.
 - dhcp-client configures the ENA interface and /etc/resolv.conf under the transient /etc. The first boot must pass the network service within 90 seconds.
 - `tailscale up` joins the tailnet with the one-time key under `--netfilter-mode=off`. A second boot, with the used key still in the secret store, must join again.
 - The tailnet approves the tagged VM as the host of `svc:david`, `svc:solomail`, and `svc:gologdb`, the four `tailscale serve --service` commands work, and `tailscale cert` issues a certificate for GoLogDB's Service name, which rests on the node's `CertDomains` holding it. A client in the tailnet must reach GoLogDB on 7001, DAVid on 443, submission on 465, and IMAP on 993 under each Service's MagicDNS name.

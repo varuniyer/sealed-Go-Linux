@@ -112,8 +112,7 @@
     },
     {
       "run_command": [
-        "/usr/libexec/vm-boot",
-        "link-phc"
+        "/usr/libexec/link-phc"
       ],
       "disabled_defaults": [
         "private_devices"
@@ -214,15 +213,14 @@
     {
       "name": "network",
       "generate": {
-        "main_package_directory": "commands/vm-boot",
+        "main_package_directory": "commands/wait-for-default-route",
         "settings": [
           "allowed_system_calls"
         ]
       },
       "wait": true,
       "command": [
-        "/usr/libexec/vm-boot",
-        "wait-for-default-route"
+        "/usr/libexec/wait-for-default-route"
       ],
       "capabilities": [],
       "connect_tcp_ports": [],
@@ -240,7 +238,7 @@
         ]
       },
       "command": [
-        "/usr/libexec/erofs-verity-image",
+        "/usr/libexec/erofs-verity-image-serve-releases",
         "serve-releases"
       ],
       "user_number": 2006,
@@ -278,7 +276,7 @@
         ]
       },
       "command": [
-        "/usr/libexec/erofs-verity-image",
+        "/usr/libexec/erofs-verity-image-update",
         "update",
         "-socket",
         "/run/release-fetcher/socket",
@@ -302,15 +300,14 @@
     {
       "name": "boot-configuration",
       "generate": {
-        "main_package_directory": "commands/vm-boot",
+        "main_package_directory": "commands/boot-configuration",
         "settings": [
           "allowed_system_calls"
         ]
       },
       "wait": true,
       "command": [
-        "/usr/libexec/vm-boot",
-        "boot-configuration"
+        "/usr/libexec/boot-configuration"
       ],
       "environment": [
         "STATE_DIRECTORY=/var/lib/boot-configuration",
@@ -390,8 +387,7 @@
     {
       "name": "tailscale-up",
       "command": [
-        "/usr/libexec/vm-boot",
-        "tailscale-up"
+        "/usr/libexec/tailscale-up"
       ],
       "capabilities": [
         "CAP_CHOWN"

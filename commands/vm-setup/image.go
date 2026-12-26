@@ -91,6 +91,17 @@ func setUpImage() error {
 	if err := removePrivileges(roots); err != nil {
 		return err
 	}
+	// SELinux gives a process its domain by the label of the file it runs, so each service that runs
+	// erofs-verity-image takes a file of its own.
+	program, err := os.ReadFile("/usr/libexec/erofs-verity-image")
+	if err != nil {
+		return err
+	}
+	for _, command := range []string{"serve-releases", "update"} {
+		if err := os.WriteFile("/usr/libexec/erofs-verity-image-"+command, program, 0o755); err != nil {
+			return err
+		}
+	}
 	const caddyfile = "/etc/caddy/Caddyfile"
 	if err := os.Chown(caddyfile, 0, caddyID); err != nil {
 		return err

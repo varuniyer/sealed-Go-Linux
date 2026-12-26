@@ -94,7 +94,8 @@ var commandsCompile = declare(&stage{name: "commands-compile", steps: func(r *st
 	r.run("go", "test", "./...")
 	r.run("go", "build", "-trimpath", "-o", "/usr/local/bin/", "./build-kernel", "./build-site", "./compile-caddy",
 		"./compile-projects", "./compile-selinux-policy", "./fetch-llvm", "./fetch-tailscale-release",
-		"./generate-confined-configuration", "./make-image-data", "./vm-boot", "./vm-setup")
+		"./generate-confined-configuration", "./make-image-data", "./vm-setup", "./boot-configuration", "./link-phc",
+		"./tailscale-up", "./wait-for-default-route")
 }})
 
 var _ = declare(&stage{name: "projects-compile", argumentNames: []string{"project"}, steps: func(r *stageRoot) {
@@ -219,7 +220,8 @@ var _ = declare(&stage{name: "rootfs", steps: func(r *stageRoot) {
 	r.copy("/usr/libexec/", "caddy-binary/caddy")
 	r.copy("/usr/libexec/", "project-binaries/")
 	r.copyFrom(tailscaleRelease, "/usr/bin/", "/tailscale/")
-	r.copyFrom(commandsCompile, "/usr/libexec/", "/usr/local/bin/vm-boot", "/usr/local/bin/vm-setup")
+	r.copyFrom(commandsCompile, "/usr/libexec/", "/usr/local/bin/vm-setup", "/usr/local/bin/boot-configuration",
+		"/usr/local/bin/link-phc", "/usr/local/bin/tailscale-up", "/usr/local/bin/wait-for-default-route")
 	r.copy("/usr/lib/modules/", "kernel-modules/")
 	r.copy("/usr/share/site/", "site/")
 	r.copy("/usr/lib/modules-load.d/", "modules-load.d/")
