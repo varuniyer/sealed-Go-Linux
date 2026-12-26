@@ -4,7 +4,7 @@ Under `/sealed-go-linux-vm/` in Parameter Store, `./vm-resources provision` reco
 
 ## 1. Prepare the Machine, Accounts, and Settings
 
-Install Go 1.27 or newer, Podman, git, the AWS CLI, and Tailscale, and sign the AWS CLI in as an identity that can create IAM roles. Run `go -C commands run ./build-vm-resources`, which compiles `./vm-resources` in Red Hat's Go image once `gofmt`, `go vet`, and the module's tests pass. It pulls the image under `containers/base-image-policy.json`, which accepts it only when its sigstore signature verifies against Red Hat's release key 3. `vm-resource-commands/go.sum` pins every module, and Go's checksum database checks each one the compile downloads. The commands take the AWS sign-in in `~/.aws` and the tailnet connection from the machine.
+Install Go 1.27 or newer, git, the AWS CLI, and Tailscale, and sign the AWS CLI in as an identity that can create IAM roles. Run `go -C commands run ./build-vm-resources`, which compiles `./vm-resources` with the newest Go release once `go vet` and the module's tests, the `gofmt` check among them, pass. Your Go downloads that release and verifies it against Go's checksum database.
 
 The build takes its tools from the builder image, which publisher instances publish (see [Publish the First Builder](#2-publish-the-first-builder)).
 

@@ -1,39 +1,42 @@
-// Command build-vm-resources compiles the vm-resources binary in Red Hat's Go image and writes it to the
-// repository's root. It runs from commands/, as in go -C commands run ./build-vm-resources.
+// Command build-vm-resources compiles the vm-resources binary with the newest Go release and writes it to the
+// repository's root, once vet and the module's tests pass. It runs from commands/, as in
+// go -C commands run ./build-vm-resources.
 package main
 
 import (
 	"context"
-	"io"
 	"os"
 	"os/exec"
 	"os/signal"
-	"strings"
 	"syscall"
 
 	"commands/execute"
-	"commands/ubigo"
+	"commands/golang"
 )
 
+var newest = golang.FetchNewest
+
 func build(ctx context.Context) error {
-	if err := os.Chdir(".."); err != nil {
-		return err
-	}
-	root, err := os.Getwd()
+	version, err := newest()
 	if err != nil {
 		return err
 	}
-	if _, err := ubigo.Pull(ctx); err != nil {
-		return err
+	// The go command downloads another release as a module, which it verifies against Go's checksum database. These
+	// keep the machine's Go settings from turning that check, or go.sum's, aside.
+	environment := append(os.Environ(), "GOENV=off", "GOFLAGS=", "GOPRIVATE=", "GONOPROXY=", "GONOSUMDB=", "GOINSECURE=",
+		"GOPROXY=https://proxy.golang.org", "GOSUMDB=sum.golang.org", "GOTOOLCHAIN="+version, "CGO_ENABLED=0")
+	for _, arguments := range [][]string{
+		{"vet", "./..."},
+		{"test", "./..."},
+		{"build", "-mod=readonly", "-trimpath", "-o", "../vm-resources", "./cmd/vm-resources"},
+	} {
+		command := exec.CommandContext(ctx, "go", append([]string{"-C", "../vm-resource-commands"}, arguments...)...)
+		command.Env = environment
+		if err := execute.Run(command); err != nil {
+			return err
+		}
 	}
-	// podman build also commits the stage as an image, which this removes.
-	image, err := execute.Output(exec.CommandContext(ctx, "podman", "build", "-q", "--layers=false", "--pull=never", "--target", "vm-resources-binary", "--output", root, "-f", "Containerfile", "."))
-	if err != nil {
-		return err
-	}
-	remove := exec.Command("podman", "rmi", strings.TrimRight(image, "\n"))
-	remove.Stdout = io.Discard
-	return execute.Run(remove)
+	return nil
 }
 
 func main() {

@@ -55,12 +55,10 @@ ENV PATH=/usr/local/bin:/usr/sbin:/usr/bin
 ARG jobs
 RUN --mount=type=bind,from=toolchain,source=/toolchain/sources,target=/toolchain/sources ["build-toolchain", "native", "/toolchain/sources", "/toolchain/work"]
 
-# The module imports only Go's standard library. Its tests include one that fails on any file that gofmt would change,
-# and build-image's tests read containers/ from beside the module, as in the checkout.
+# The module imports only Go's standard library. Its tests include one that fails on any file that gofmt would change.
 FROM localhost/source-builder AS commands-compile
 COPY --from=go-release /go /go
 COPY commands/ /commands/
-COPY containers/sigstore-attachments.yaml /containers/
 WORKDIR /commands
 ENV PATH=/go/bin:/usr/local/bin:/usr/sbin:/usr/bin GOTOOLCHAIN=local CGO_ENABLED=0
 RUN ["go", "vet", "./..."]
@@ -125,8 +123,7 @@ COPY signing-keys/linux.asc /signing-keys/
 ARG kernel_version
 RUN ["build-kernel"]
 
-# build-vm-resources builds the vm-resources-binary stage as its own target and writes the
-# binary out of it. go.sum pins every module, and the checksum database checks each module the compile downloads.
+# go.sum pins every module, and the checksum database checks each module the tests download.
 FROM ${go_toolset} AS vm-resources-compile
 # The tests read settings.json and infrastructure.yaml from beside the module, as in the checkout, and go.mod's replace finds commands/ beside it. The image's GOPATH lies in its source
 # directory, where ./... would read it.
@@ -137,10 +134,6 @@ WORKDIR /opt/app-root/src/vm-resource-commands
 ENV GOPATH=/tmp/go CGO_ENABLED=0
 RUN ["go", "vet", "./..."]
 RUN ["go", "test", "./..."]
-RUN ["go", "build", "-mod=readonly", "-trimpath", "-o", "/tmp/vm-resources", "./cmd/vm-resources"]
-
-FROM scratch AS vm-resources-binary
-COPY --from=vm-resources-compile /tmp/vm-resources /
 
 # The policy is the SELinux reference policy with confined's module, compiled by the SELinux release's checkpolicy.
 # compile-selinux-policy accepts the policy's release and checkpolicy's only under their signatures.

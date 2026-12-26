@@ -81,7 +81,6 @@ var commandsCompile = declare(&stage{name: "commands-compile", steps: func(r *st
 	r.from(sourceBuilder)
 	r.copyFrom(goRelease, "/go", "/go")
 	r.copy("/commands/", "commands/")
-	r.copy("/containers/", "containers/sigstore-attachments.yaml")
 	r.changeDirectory("/commands")
 	r.setEnvironment(goEnvironment...)
 	r.run("go", "vet", "./...")
@@ -169,11 +168,6 @@ var vmResourcesCompile = declare(&stage{name: "vm-resources-compile", steps: fun
 	r.setEnvironment("GOPATH=/tmp/go", cgoDisabled, "HOME=/tmp")
 	r.run("go", "vet", "./...")
 	r.run("go", "test", "./...")
-	r.run("go", "build", "-mod=readonly", "-trimpath", "-o", "/tmp/vm-resources", "./cmd/vm-resources")
-}})
-
-var _ = declare(&stage{name: "vm-resources-binary", steps: func(r *stageRoot) {
-	r.copyFrom(vmResourcesCompile, "/", "/tmp/vm-resources")
 }})
 
 var selinuxPolicy = declare(&stage{name: "selinux-policy", argumentNames: []string{"refpolicy_version", "selinux_version"}, steps: func(r *stageRoot) {
