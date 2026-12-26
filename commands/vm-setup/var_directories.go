@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"syscall"
+
+	"commands"
 )
 
 // makeDirectory makes the directory and its missing parents, and sets its mode, whether or not it
@@ -65,6 +67,8 @@ func makeVarDirectories() error {
 		{"/var/lib/caddy", 0o700, -1, -1},
 		// Only root, which update runs as, reaches the socket of release-fetcher in this directory.
 		{"/run/release-fetcher", 0o700, -1, -1},
+		// solomail's group alone enters the directory of the socket on which report-server takes its mail.
+		{"/run/report-deliveries", 0o710, -1, commands.SolomailUser},
 	} {
 		if err := makeDirectory(directory.path, directory.mode, directory.user, directory.group); err != nil {
 			return err

@@ -96,7 +96,7 @@ func TestBootConfiguration(t *testing.T) {
 		"/run/caddy/environment":   "DOMAIN=example.org\nACME_EMAIL=me@example.org\nWEBSITE_ALIAS_DOMAINS=a.net  b.net\nMTA_STS_ALIAS_NAMES=mta-sts.c.net mta-sts.d.net\nOPENPGPKEY_NAME=\n",
 		"/runtime/david-arguments": "-user\nme\n",
 		"/runtime/solomail-arguments": "-hostname\nmail.example.org\n-recipients\nexample.org, c.net, d.net\n-user\nme\n-relay\nrelay.example.com:465\n-relay-user\nAKIAABCDEFGHIJKLMNOP\n" +
-			"-dkim-domain\nexample.org\n-dkim-selector\nsel1\n-mta-sts-mode\nenforce\n-mta-sts-max-age\n604800\n",
+			"-dkim-domain\nexample.org\n-dkim-selector\nsel1\n-mta-sts-mode\nenforce\n-mta-sts-max-age\n604800\n-delivery-socket\n/run/report-deliveries/socket\n-report-addresses\nreports@example.org\n",
 		"/run/solomail/dkim-key.pem": "K\n",
 	} {
 		if m.files[path] != want {
@@ -191,6 +191,7 @@ func TestTailscaleUp(t *testing.T) {
 			cli + "serve --service=svc:david --https=443 unix:/run/tailnet-backends/david",
 			cli + "serve --service=svc:solomail --tls-terminated-tcp=465 unix:/run/tailnet-backends/submission",
 			cli + "serve --service=svc:solomail --tls-terminated-tcp=993 unix:/run/tailnet-backends/imap",
+			cli + "serve --service=svc:solomail --https=443 unix:/run/tailnet-backends/reports",
 			cli + "serve --service=svc:gologdb --tcp=7001 unix:/run/tailnet-backends/gologdb",
 			status, cert, cert, cert}
 		if !slices.Equal(m.commands, want) || m.owners["/run/gologdb/key.pem"] != 2004 || m.clock.Sub(time.Time{}) != 2*5*time.Second+2*time.Minute {

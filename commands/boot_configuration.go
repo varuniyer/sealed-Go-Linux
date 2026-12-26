@@ -8,7 +8,7 @@ import (
 // These constants hold the user and group numbers that /etc/confined.json gives these services, each
 // of which receives its own secrets.
 const (
-	solomailUser = 2002
+	SolomailUser = 2002
 	gologdbUser  = 2004
 )
 
@@ -161,7 +161,8 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 	}
 	solomailArguments := []string{"-hostname", "mail." + domain, "-recipients", recipients, "-user", mailUser, "-relay", relayHost + ":465",
 		"-relay-user", relayUsername, "-dkim-domain", domain, "-dkim-selector", dkimSelector,
-		"-mta-sts-mode", mtaSTSMode, "-mta-sts-max-age", mtaSTSMaxAge}
+		"-mta-sts-mode", mtaSTSMode, "-mta-sts-max-age", mtaSTSMaxAge,
+		"-delivery-socket", "/run/report-deliveries/socket", "-report-addresses", "reports@" + domain}
 	if publishesPGPKey {
 		solomailArguments = append(solomailArguments, "-pgp-public-key", "/"+PGPPublicKeyFile)
 	}
@@ -195,10 +196,10 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 	}
 	// 2003 is david's user and group number.
 	if !(giveSecret("david-password-hash", 2003, "/run/david/password-hash") &&
-		giveSecret("mail-password-hash", solomailUser, "/run/solomail/password-hash") &&
-		giveSecret("relay-password", solomailUser, "/run/solomail/relay-password") &&
-		giveSecret("dkim-key", solomailUser, "/run/solomail/dkim-key.pem") &&
-		giveSecret("desec-token", solomailUser, "/run/solomail/desec-token") &&
+		giveSecret("mail-password-hash", SolomailUser, "/run/solomail/password-hash") &&
+		giveSecret("relay-password", SolomailUser, "/run/solomail/relay-password") &&
+		giveSecret("dkim-key", SolomailUser, "/run/solomail/dkim-key.pem") &&
+		giveSecret("desec-token", SolomailUser, "/run/solomail/desec-token") &&
 		giveSecret("gologdb-admin-password-hash", gologdbUser, "/run/gologdb/admin-password-hash")) {
 		return false
 	}

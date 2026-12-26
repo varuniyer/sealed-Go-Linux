@@ -506,6 +506,44 @@
       ]
     },
     {
+      "name": "report-server",
+      "command": [
+        "/usr/libexec/report-server",
+        "-data-directory",
+        "/var/lib/report-server",
+        "-delivery-listen",
+        "fd/3",
+        "-page-listen",
+        "fd/4"
+      ],
+      "user_number": 2007,
+      "group_number": 2007,
+      "owned_directories": [
+        "/var/lib/report-server"
+      ],
+      "generate": {
+        "main_package_directory": "project-sources/solomail/report-server",
+        "settings": [
+          "allowed_system_calls"
+        ]
+      },
+      "memory_max": "512M",
+      "connect_tcp_ports": [],
+      "bind_tcp_ports": [],
+      "restart": true,
+      "connect_udp_ports": [],
+      "bind_udp_ports": [],
+      "allowed_sockets": [],
+      "listen": [
+        "unix:/run/report-deliveries/socket",
+        "unix:/run/tailnet-backends/reports"
+      ],
+      "private_network_namespace": {},
+      "write_paths": [
+        "/var/lib/report-server"
+      ]
+    },
+    {
       "name": "solomail",
       "command": [
         "/usr/libexec/solomail",
@@ -563,7 +601,8 @@
       ],
       "allowed_sockets": [
         "tcp4",
-        "udp4"
+        "udp4",
+        "unix"
       ],
       "listen": [
         "unix:/run/tailnet-backends/submission",
@@ -572,7 +611,8 @@
       ],
       "read_paths": [
         "/etc",
-        "/run/solomail"
+        "/run/solomail",
+        "/run/report-deliveries"
       ],
       "write_paths": [
         "/var/lib/solomail"

@@ -10,7 +10,7 @@ The build takes its tools from the builder image, which publisher instances publ
 
 `./vm-resources provision` places the VM in the account's default VPC.
 
-In your Tailscale tailnet, turn on MagicDNS and HTTPS certificates, and join this machine to it. In the admin console's Services page, define `david` with `tcp:443`, `solomail` with `tcp:465` and `tcp:993`, and `gologdb` with `tcp:7001`. In the access controls, give the VM's tag an owner, let it approve itself as each Service's host, and grant your machines the Services:
+In your Tailscale tailnet, turn on MagicDNS and HTTPS certificates, and join this machine to it. In the admin console's Services page, define `david` with `tcp:443`, `solomail` with `tcp:443`, `tcp:465`, and `tcp:993`, and `gologdb` with `tcp:7001`. In the access controls, give the VM's tag an owner, let it approve itself as each Service's host, and grant your machines the Services:
 ```json
 "tagOwners": {"tag:sealed-go-linux-vm": ["autogroup:admin"]},
 "autoApprovers": {"services": {"svc:david": ["tag:sealed-go-linux-vm"], "svc:solomail": ["tag:sealed-go-linux-vm"], "svc:gologdb": ["tag:sealed-go-linux-vm"]}},

@@ -36,12 +36,13 @@ func TailscaleUp() bool {
 		pause(5 * time.Second)
 	}
 	// Each server answers under the MagicDNS name of its own Tailscale Service, where tailscaled ends
-	// TLS for david and solomail, which take plain connections on Unix sockets.
+	// TLS for david, solomail, and report-server, which take plain connections on Unix sockets.
 	const backends = "unix:/run/tailnet-backends"
 	for _, serve := range [][]string{
 		{"--service=svc:david", "--https=443", backends + "/david"},
 		{"--service=svc:solomail", "--tls-terminated-tcp=465", backends + "/submission"},
 		{"--service=svc:solomail", "--tls-terminated-tcp=993", backends + "/imap"},
+		{"--service=svc:solomail", "--https=443", backends + "/reports"},
 		{"--service=svc:gologdb", "--tcp=7001", backends + "/gologdb"},
 	} {
 		if !runCommand(tailscale(append([]string{"serve"}, serve...)...)) {
