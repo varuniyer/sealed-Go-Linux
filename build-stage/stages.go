@@ -83,6 +83,7 @@ var commandsCompile = declare(&stage{name: "commands-compile", steps: func(r *st
 	r.copy("/commands/", "commands/")
 	r.changeDirectory("/commands")
 	r.setEnvironment(goEnvironment...)
+	r.run("go", "get", "golang.org/x/crypto@latest")
 	r.run("go", "vet", "./...")
 	r.run("go", "test", "./...")
 	r.run("go", "build", "-trimpath", "-o", "/usr/local/bin/", "./build-kernel", "./build-site", "./compile-caddy",
