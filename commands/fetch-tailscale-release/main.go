@@ -3,8 +3,9 @@
 package main
 
 import (
-	"encoding/base64"
+	"crypto/ed25519"
 	"encoding/binary"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
@@ -19,6 +20,8 @@ import (
 	"commands"
 	"commands/execute"
 	"commands/fetch"
+
+	"golang.org/x/crypto/blake2s"
 )
 
 const (
@@ -27,37 +30,20 @@ const (
 	packagesURL      = "https://pkgs.tailscale.com"
 )
 
-// ed25519Prefix makes a raw Ed25519 key the SubjectPublicKeyInfo that openssl reads.
-var ed25519Prefix = []byte{0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00}
-
-// verifyUnderAnyKey succeeds when one key of the PEM bundle, whose lines each hold a raw Ed25519 key, signed the
-// file with the signature.
-func verifyUnderAnyKey(bundle, file, signature string) error {
-	keys, err := os.ReadFile(bundle)
+// verifyUnderAnyKey succeeds when one key of the PEM bundle, whose blocks each hold a raw Ed25519 key, signed the
+// message with the signature.
+func verifyUnderAnyKey(keys, message []byte, signatureFile string) error {
+	signature, err := os.ReadFile(signatureFile)
 	if err != nil {
 		return err
 	}
-	for _, line := range strings.Split(string(keys), "\n") {
-		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "-----") {
-			continue
-		}
-		key, err := base64.StdEncoding.DecodeString(line)
-		if err != nil {
-			return fmt.Errorf("%s holds a line that fails to decode as a key: %w", bundle, err)
-		}
-		der := filepath.Join(workspace, "key.der")
-		if err := os.WriteFile(der, append(ed25519Prefix[:len(ed25519Prefix):len(ed25519Prefix)], key...), 0o644); err != nil {
-			return err
-		}
-		verify := exec.Command("openssl", "pkeyutl", "-verify", "-pubin", "-keyform", "DER", "-inkey", der, "-rawin", "-in", file, "-sigfile", signature)
-		// openssl prints a failure for each key that fails the check, so both streams are discarded.
-		verify.Stdout, verify.Stderr = io.Discard, io.Discard
-		if err := execute.Run(verify); err == nil {
+	for block, rest := pem.Decode(keys); block != nil; block, rest = pem.Decode(rest) {
+		// ed25519.Verify panics on a key of another length.
+		if len(block.Bytes) == ed25519.PublicKeySize && ed25519.Verify(block.Bytes, message, signature) {
 			return nil
 		}
 	}
-	return fmt.Errorf("%s holds only keys that fail to verify %s", bundle, file)
+	return fmt.Errorf("no key of the bundle verifies %s", signatureFile)
 }
 
 func fetchRelease() error {
@@ -90,24 +76,33 @@ func fetchRelease() error {
 		return err
 	}
 	signingKeys := filepath.Join(workspace, path.Base(keysURL))
-	if err := verifyUnderAnyKey("/distsign-roots.pem", signingKeys, signingKeys+".sig"); err != nil {
+	bundle, err := os.ReadFile(signingKeys)
+	if err != nil {
+		return err
+	}
+	roots, err := os.ReadFile("/distsign-roots.pem")
+	if err != nil {
+		return err
+	}
+	if err := verifyUnderAnyKey(roots, bundle, signingKeys+".sig"); err != nil {
 		return err
 	}
 	archive := filepath.Join(workspace, path.Base(archiveURL))
 	// A file's signature covers its BLAKE2s-256 digest and then its length in 8 little-endian bytes.
-	digest, err := execute.Output(exec.Command("openssl", "dgst", "-blake2s256", "-binary", archive))
+	digest, err := blake2s.New256(nil)
 	if err != nil {
 		return err
 	}
-	status, err := os.Stat(archive)
+	file, err := os.Open(archive)
 	if err != nil {
 		return err
 	}
-	message := filepath.Join(workspace, "message")
-	if err := os.WriteFile(message, binary.LittleEndian.AppendUint64([]byte(digest), uint64(status.Size())), 0o644); err != nil {
+	defer file.Close()
+	size, err := io.Copy(digest, file)
+	if err != nil {
 		return err
 	}
-	if err := verifyUnderAnyKey(signingKeys, message, archive+".sig"); err != nil {
+	if err := verifyUnderAnyKey(bundle, binary.LittleEndian.AppendUint64(digest.Sum(nil), uint64(size)), archive+".sig"); err != nil {
 		return err
 	}
 	// The signature covers only the contents, so the archive's directory ties them to the version.
