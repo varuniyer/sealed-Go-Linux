@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
+	"commands"
 	"commands/execute"
 )
 
@@ -64,6 +65,11 @@ func compile() error {
 		}
 		if err := goBuild(directory, "-o", filepath.Join(buildDirectory, filepath.Base(directory)), "."); err != nil {
 			return err
+		}
+		for _, program := range commands.ExtraPrograms(filepath.Base(directory)) {
+			if err := goBuild(directory, "-o", filepath.Join(buildDirectory, program), "./"+program); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

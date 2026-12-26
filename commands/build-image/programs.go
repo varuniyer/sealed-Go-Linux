@@ -87,7 +87,7 @@ func (b *build) compilePrograms(rpmCache *cache) error {
 			return err
 		}
 	}
-	compileHash, err := fileHash("", commandSources("compile-projects", "execute")...)
+	compileHash, err := fileHash("", append(commandSources("compile-projects", "execute"), "commands/programs.go")...)
 	if err != nil {
 		return err
 	}
@@ -102,8 +102,12 @@ func (b *build) compilePrograms(rpmCache *cache) error {
 		if err != nil {
 			return err
 		}
+		members := []string{"./" + project}
+		for _, program := range commands.ExtraPrograms(project) {
+			members = append(members, "./"+program)
+		}
 		if err := rpmCache.compileProgram("go/"+project+"/"+keyHash+".tar", "projects-compile", "project-builds/"+project, projectBinaries,
-			[]string{"./" + project}, "project="+project); err != nil {
+			members, "project="+project); err != nil {
 			return err
 		}
 	}

@@ -21,6 +21,7 @@ func TestCompileSkipsARootModuleOfLibraryPackages(t *testing.T) {
 		"confined/go.mod": "module confined\n", "confined/check/main.go": "package main\n",
 		"confined/init/go.mod": "module init\n", "confined/init/main.go": "package main\n",
 		"david/go.mod": "module david\n", "david/main.go": "package main\n",
+		"solomail/go.mod": "module solomail\n", "solomail/main.go": "package main\n",
 		"library/go.mod": "module library\n", "library/library.go": "package library\n",
 	} {
 		path := filepath.Join(sourcesDirectory, file)
@@ -33,13 +34,13 @@ func TestCompileSkipsARootModuleOfLibraryPackages(t *testing.T) {
 	}
 	var compiled []string
 	execute.Run = func(command *exec.Cmd) error {
-		compiled = append(compiled, strings.TrimPrefix(command.Dir, sourcesDirectory+"/"))
+		compiled = append(compiled, strings.TrimPrefix(command.Dir, sourcesDirectory+"/")+" "+command.Args[len(command.Args)-1])
 		return nil
 	}
 	if err := compile(); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(compiled, []string{"confined/init", "david"}) {
+	if !slices.Equal(compiled, []string{"confined/init ./...", "david .", "solomail .", "solomail ./report-server"}) {
 		t.Errorf("compiled %q", compiled)
 	}
 }
