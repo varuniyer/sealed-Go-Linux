@@ -38,7 +38,7 @@ func changeMode(path string, mode uint32) error {
 }
 
 // removeGroupAndOtherWrite clears the group and other write bits of every file and directory, because a
-// umask-002 checkout makes COPY'd files group-writable.
+// umask-002 checkout makes copied files group-writable.
 func removeGroupAndOtherWrite(roots []string) error {
 	return walkTrees(roots, func(path string, status *syscall.Stat_t) error {
 		kind := status.Mode & syscall.S_IFMT

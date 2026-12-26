@@ -34,8 +34,7 @@ func fetchLLVM(version string) error {
 }
 
 func main() {
-	// The stage's RUN lines take exec form, which expands no build argument, so each reaches its command in its
-	// environment.
+	// A stage's command expands no argument on its command line, so llvm_version arrives in the environment.
 	if err := fetchLLVM(os.Getenv("llvm_version")); err != nil {
 		os.Stderr.WriteString("fetch-llvm: " + err.Error() + "\n")
 		os.Exit(1)
