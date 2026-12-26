@@ -43,7 +43,8 @@ func releaseTestMachine(t *testing.T, instances string) (*fakeMachine, *build) {
 	return m, b
 }
 
-// fakeServices records each request among the fake machine's commands. DAVid returns what was uploaded.
+// fakeServices records each request among the fake machine's commands. DAVid returns what was uploaded, and
+// report-server returns its page.
 type fakeServices struct{ uploaded string }
 
 func (f *fakeServices) Upload(address, content string) error {
@@ -53,6 +54,9 @@ func (f *fakeServices) Upload(address, content string) error {
 
 func (f *fakeServices) Download(address string) (string, error) {
 	_, err := capture("download", address)
+	if strings.HasPrefix(address, "https://solomail.") {
+		return "<h1>DMARC</h1>", err
+	}
 	return f.uploaded, err
 }
 

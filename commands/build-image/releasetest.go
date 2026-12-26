@@ -227,6 +227,10 @@ func (b *build) testRelease(vmAMIName string, release int, snapshot string) (fai
 		if err != nil || content != token {
 			return errors.Join(err, fmt.Errorf("DAVid returned %q", content))
 		}
+		page, err := services.Download("https://" + solomail + "/")
+		if err != nil || !strings.Contains(page, "<h1>DMARC</h1>") {
+			return errors.Join(err, fmt.Errorf("report-server returned %q", page))
+		}
 		found, err := services.Search(imapServer, token)
 		if err != nil || found == 0 {
 			return errors.Join(err, fmt.Errorf("SoloMail's search found %d messages", found))

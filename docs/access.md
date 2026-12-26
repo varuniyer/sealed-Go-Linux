@@ -5,6 +5,7 @@ The VM's mail, calendar, contact, file, and key-value services answer only machi
 | Name | Port | Serves | TLS ends in |
 | --- | --- | --- | --- |
 | `solomail.<TAILNET>.ts.net` | 993 | IMAP | `tailscaled` |
+| `solomail.<TAILNET>.ts.net` | 443 | DMARC and TLS reports (HTTPS) | `tailscaled` |
 | `solomail.<TAILNET>.ts.net` | 465 | Submission | `tailscaled` |
 | `david.<TAILNET>.ts.net` | 443 | CalDAV, CardDAV, and WebDAV | `tailscaled` |
 | `gologdb.<TAILNET>.ts.net` | 7001 | GoLogDB | GoLogDB |
@@ -12,6 +13,8 @@ The VM's mail, calendar, contact, file, and key-value services answer only machi
 Every certificate comes from Let's Encrypt through Tailscale, so clients trust it as they are.
 
 **Mail**: Log in as `MAIL_USER` with the mail password. Configure a mail client with the server `solomail.<TAILNET>.ts.net`, with IMAP on 993 and SMTP submission on 465, both with TLS. The client saves its own copy of each sent message in `Sent`. Moving a message into or out of `Junk` trains SoloMail's spam filter.
+
+**Mail reports**: Open `https://solomail.<TAILNET>.ts.net/` to see the DMARC and TLS reports that other mail servers sent about your domains. The page has its own [documentation](https://github.com/varuniyer/SoloMail/blob/main/docs/reports.md).
 
 **Calendars and contacts**: Give a CalDAV or CardDAV client the address `https://david.<TAILNET>.ts.net/`, the user name `MAIL_USER`, and the mail password.
 
