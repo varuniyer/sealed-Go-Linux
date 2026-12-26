@@ -12,8 +12,8 @@ import (
 )
 
 // plannedRRset names an RRset in full. An SPF plannedRRset holds one SPF value and keeps the TXT
-// set's other values. A plannedRRset with a report holds the TXT set of a DMARC or TLS reporting policy: it adds
-// the report's address to the policy's rua tag, or takes it out when records is empty.
+// set's other values. A plannedRRset with a report holds the TXT set of a DMARC or TLS reporting policy: it makes
+// the report's address the policy's one report address, or takes it out when records is empty.
 type plannedRRset struct {
 	name    string
 	Type    string
@@ -70,15 +70,15 @@ func txtRecord(value string) string {
 	return strings.Join(parts, " ")
 }
 
-// appendReportPolicy returns rrsets with policy's reportURI in the rua tag of name's policy, which takes
+// appendReportPolicy returns rrsets with policy's reportURI as the rua tag of name's policy, which takes
 // tags when name holds no policy of the version.
 func appendReportPolicy(rrsets []plannedRRset, name string, policy reportPolicy, tags string) []plannedRRset {
 	return append(rrsets, plannedRRset{name: name, Type: "TXT", records: []string{txtRecord(policy.version + tags + "; rua=" + policy.reportURI)}, report: &policy})
 }
 
-// reportRecords returns the TXT records of a policy's name after planned: the records it holds now, with
-// the report address added to or removed from the rua tag of the record of planned's version. The
-// addresses of others and every other tag stay.
+// reportRecords returns the TXT records of a policy's name after planned. In the record of planned's version,
+// the rua tag holds the report address alone and the ruf tag, which asks for a report of each failed message,
+// goes. Taking the address out keeps every other address. Every other tag and TXT record stays.
 func reportRecords(current []string, planned plannedRRset) []string {
 	var records []string
 	found := false
@@ -95,9 +95,14 @@ func reportRecords(current []string, planned plannedRRset) []string {
 		found = true
 		var kept []string
 		var addresses []string
-		held := false
+		held, others := false, false
+		adding := len(planned.records) > 0
 		for _, tag := range tags {
 			name, list, _ := strings.Cut(tag, "=")
+			if strings.TrimSpace(name) == "ruf" && adding {
+				others = true
+				continue
+			}
 			if strings.TrimSpace(name) != "rua" {
 				if strings.TrimSpace(tag) != "" {
 					kept = append(kept, strings.TrimSpace(tag))
@@ -107,20 +112,21 @@ func reportRecords(current []string, planned plannedRRset) []string {
 			for _, address := range strings.Split(list, ",") {
 				// A DMARC address may end in "!" and a size limit (RFC 7489 section 6.2).
 				uri, _, _ := strings.Cut(strings.TrimSpace(address), "!")
-				if strings.EqualFold(uri, planned.report.reportURI) {
+				switch {
+				case strings.EqualFold(uri, planned.report.reportURI):
 					held = true
-					if len(planned.records) == 0 {
-						continue
-					}
+				case adding:
+					others = true
+				default:
+					addresses = append(addresses, strings.TrimSpace(address))
 				}
-				addresses = append(addresses, strings.TrimSpace(address))
 			}
 		}
-		if held == (len(planned.records) > 0) {
+		if held == adding && !others {
 			records = append(records, record)
 			continue
 		}
-		if len(planned.records) > 0 {
+		if adding {
 			addresses = append(addresses, planned.report.reportURI)
 		}
 		if len(addresses) > 0 {
