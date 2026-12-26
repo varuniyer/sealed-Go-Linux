@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -112,6 +113,36 @@ func headCommit(clone string) (string, error) {
 	return capture("git", "-C", clone, "rev-parse", "HEAD")
 }
 
+// writeDisk writes the release's first disk to the instance's volume at /dev/sdf and returns the volume's ID.
+func (b *build) writeDisk() (string, error) {
+	described, err := capture("aws", "ec2", "describe-volumes", "--filters", "Name=attachment.instance-id,Values="+b.instanceID, "Name=attachment.device,Values=/dev/sdf", "--query", "Volumes[0].[VolumeId,Size]", "--output", "text")
+	if err != nil {
+		return "", err
+	}
+	volumeID, size, found := strings.Cut(described, "\t")
+	gibibytes, err := strconv.ParseInt(size, 10, 64)
+	if !found || err != nil {
+		return "", fmt.Errorf("describe-volumes answered %q for the volume at /dev/sdf", described)
+	}
+	// The disk is written to a sparse file of the volume's size, which places the second partition table at the
+	// volume's end.
+	disk, err := os.Create(releaseDirectory + "/disk")
+	if err != nil {
+		return "", err
+	}
+	if err := errors.Join(disk.Truncate(gibibytes<<30), disk.Close()); err != nil {
+		return "", err
+	}
+	if err := diskTool("disk", "-image", releaseMount+"/image",
+		"-kernel", releaseMount+"/kernel", "-signed-pcr-policy", releaseMount+"/signed-pcr-policy",
+		// The sizes are in MiB, and the command requires both.
+		"-esp-mebibytes", "1024", "-slot-mebibytes", "4096", "-output", releaseMount+"/disk"); err != nil {
+		return "", err
+	}
+	// The new volume reads as zeros, so dd leaves out the file's blocks of zeros.
+	return volumeID, run("dd", "if="+releaseDirectory+"/disk", "of=/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_"+strings.Replace(volumeID, "-", "", 1), "bs=4M", "conv=sparse,fsync")
+}
+
 func (b *build) buildAndPublish() error {
 	if err := run("cp", "-r", "/root/website", "/root/"+projectSourcesDirectory, "."); err != nil {
 		return err
@@ -175,22 +206,15 @@ func (b *build) buildAndPublish() error {
 		return err
 	}
 	vmAMIName := b.settings["VM_AMI_NAME"]
-	volume, err := capture("aws", "ec2", "describe-volumes", "--filters", "Name=attachment.instance-id,Values="+b.instanceID, "Name=attachment.device,Values=/dev/sdf", "--query", "Volumes[0].VolumeId", "--output", "text")
+	volumeID, err := b.writeDisk()
 	if err != nil {
-		return err
-	}
-	if err := releaseTool("disk", "-image", releaseDirectory+"/image",
-		"-kernel", releaseDirectory+"/kernel", "-signed-pcr-policy", releaseDirectory+"/signed-pcr-policy",
-		// The sizes are in MiB, and the command requires both.
-		"-esp-mebibytes", "1024", "-slot-mebibytes", "4096", "-output",
-		"/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_"+strings.Replace(volume, "-", "", 1)); err != nil {
 		return err
 	}
 	if err := run("sync"); err != nil {
 		return err
 	}
 	snapshot, err := capture("aws", "ec2", "create-snapshot",
-		"--volume-id", volume,
+		"--volume-id", volumeID,
 		"--description", vmAMIName,
 		"--tag-specifications", "ResourceType=snapshot,Tags=[{Key=Name,Value="+vmAMIName+"}]",
 		"--query", "SnapshotId", "--output", "text")

@@ -424,3 +424,20 @@ func TestPublishReleaseWithoutAToken(t *testing.T) {
 		t.Errorf("returned %v after %q", err, m.lines)
 	}
 }
+
+func TestWriteDiskMakesAFileOfTheVolumesSize(t *testing.T) {
+	m := installFakeMachine(t)
+	m.answers["describe-volumes"] = "vol-0abc\t32"
+	if err := os.Mkdir(releaseDirectory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	volumeID, err := testBuild().writeDisk()
+	if err != nil || volumeID != "vol-0abc" {
+		t.Fatalf("returned %q, %v", volumeID, err)
+	}
+	if status, err := os.Stat(releaseDirectory + "/disk"); err != nil || status.Size() != 32<<30 {
+		t.Errorf("the disk file: %v", err)
+	}
+	m.index(t, "-in disk-tools")
+	m.index(t, "of=/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_vol0abc bs=4M conv=sparse,fsync")
+}

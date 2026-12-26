@@ -63,6 +63,12 @@ var caCertificates = declare(&stage{name: "ca-certificates", steps: func(r *stag
 	r.run("go", "run", ".", "/ca-certificates.crt")
 }})
 
+// build-image runs erofs-verity-image in disk-tools, a writable copy of the builder, which holds the programs that
+// make-image and disk start.
+var _ = declare(&stage{name: "disk-tools", steps: func(r *stageRoot) {
+	r.from(sourceBuilder)
+}})
+
 var sourceBuilder = declare(&stage{name: sourceBuilderName, argumentNames: []string{"jobs"}, steps: func(r *stageRoot) {
 	r.copyFrom(toolchain, "/", "/sysroot/")
 	r.copyFrom(toolchainCompile, "/usr/local/bin/", "/usr/local/bin/build-toolchain")

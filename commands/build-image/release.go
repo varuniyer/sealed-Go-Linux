@@ -95,6 +95,13 @@ func releaseTool(arguments ...string) error {
 	return run(append([]string{"unshare", "--net", projectBinaries + "/erofs-verity-image"}, arguments...)...)
 }
 
+// diskTool runs the erofs-verity-image that this build compiled in the disk-tools stage, whose root has only a
+// loopback interface. The command sees the rootfs tree at /rootfs and the release's files at releaseMount.
+func diskTool(arguments ...string) error {
+	return stage(append([]string{"-in", "disk-tools", "-bind", projectBinaries + ":/project-binaries", "-bind", rootfsTree + ":/rootfs",
+		"-bind-writable", releaseDirectory + ":" + releaseMount, "--", "/project-binaries/erofs-verity-image"}, arguments...)...)
+}
+
 // secureBootCertificate returns the DER of the certificate that the firmware trusts, which the release directory
 // holds as secureboot.crt.
 func secureBootCertificate() ([]byte, error) {
@@ -132,14 +139,15 @@ func (b *build) makeRelease(release int) error {
 	if err != nil {
 		return err
 	}
-	for _, step := range [][]string{
-		{"initramfs", "-modules", rootfsTree + "/usr/lib/modules/" + filepath.Base(modules[0]), "-init", init, "-output", releaseDirectory + "/initramfs.cpio.gz"},
-		{"make-image", "-root", rootfsTree, "-file-contexts", rootfsTree + "/etc/selinux/refpolicy/contexts/files/file_contexts", "-output", releaseDirectory + "/image", "-verity", releaseDirectory + "/verity.json"},
-		{"kernel-config", "-cmdline", releaseDirectory + "/cmdline", "-verity", releaseDirectory + "/verity.json", "-release", number, "-initramfs", releaseDirectory + "/initramfs.cpio.gz", "-output", releaseDirectory + "/kernel.config"},
-	} {
-		if err := releaseTool(step...); err != nil {
-			return err
-		}
+	if err := releaseTool("initramfs", "-modules", rootfsTree+"/usr/lib/modules/"+filepath.Base(modules[0]), "-init", init, "-output", releaseDirectory+"/initramfs.cpio.gz"); err != nil {
+		return err
+	}
+	if err := diskTool("make-image", "-root", "/rootfs", "-file-contexts", "/rootfs/etc/selinux/refpolicy/contexts/files/file_contexts",
+		"-output", releaseMount+"/image", "-verity", releaseMount+"/verity.json"); err != nil {
+		return err
+	}
+	if err := releaseTool("kernel-config", "-cmdline", releaseDirectory+"/cmdline", "-verity", releaseDirectory+"/verity.json", "-release", number, "-initramfs", releaseDirectory+"/initramfs.cpio.gz", "-output", releaseDirectory+"/kernel.config"); err != nil {
+		return err
 	}
 	// The release's kernel is relinked into the kept tree, with the command line, the initramfs, and the build's own
 	// options of kernel.config.
