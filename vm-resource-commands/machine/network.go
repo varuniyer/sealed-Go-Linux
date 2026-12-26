@@ -1,7 +1,7 @@
 package machine
 
 import (
-	"bufio"
+	"commands/imapclient"
 	"context"
 	"crypto/tls"
 	"io"
@@ -55,23 +55,11 @@ func LoginIMAP(ctx context.Context, address string, configuration *tls.Config, u
 	if deadline, set := ctx.Deadline(); set {
 		connection.SetDeadline(deadline)
 	}
-	reader := bufio.NewReader(connection)
-	if greeting, err := reader.ReadString('\n'); err != nil || !strings.HasPrefix(greeting, "* OK") {
+	session, err := imapclient.Open(connection)
+	if err != nil {
 		return false
 	}
-	quote := strings.NewReplacer(`\`, `\\`, `"`, `\"`)
-	if _, err := io.WriteString(connection, `a LOGIN "`+quote.Replace(user)+`" "`+quote.Replace(password)+"\"\r\n"); err != nil {
-		return false
-	}
-	for {
-		line, err := reader.ReadString('\n')
-		if err != nil {
-			return false
-		}
-		if strings.HasPrefix(line, "a ") {
-			return strings.HasPrefix(line, "a OK")
-		}
-	}
+	return session.Login(user, password) == nil
 }
 
 // UseMail has MailAccepts return what answer returns, as a test's fake VM does.

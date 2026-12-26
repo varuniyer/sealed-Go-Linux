@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -24,26 +25,51 @@ func releaseTestMachine(t *testing.T, instances string) (*fakeMachine, *build) {
 		"Values=sealed-go-linux-vm --query": "ami-1\t3", "release-test-tailscale-key": "tskey-non-ephemeral", "release-test-ephemeral-tailscale-key": "tskey-ephemeral", "describe-instances --filters": instances,
 		"register-image":           "ami-candidate",
 		"--image-id ami-candidate": "i-candidate", "--image-id ami-1": "i-new", "PrivateIpAddress": "10.0.0.5", "status --json": `{"MagicDNSSuffix":"t.ts.net"}`,
-		"SEARCH SUBJECT": "* SEARCH 1", "%{http_code}": "308", "get-console-output": clockSynchronized + ", offset 1µs\nerofs-verity-image release 4 is the newest\n" + downgradeRefusal,
+		"search ": "1", "redirect ": "308", "get-console-output": clockSynchronized + ", offset 1µs\nerofs-verity-image release 4 is the newest\n" + downgradeRefusal,
 		"BlockDeviceMappings[0].Ebs.VolumeId": "vol-own", "create-snapshot": "snap-before", "create-replace-root-volume-task": "task-1", "describe-replace-root-volume-tasks": "succeeded",
 	} {
 		m.answers[part] = answer
 	}
-	answered := capture
-	capture = func(commandLine ...string) (string, error) {
-		output, err := answered(commandLine...)
-		// DAVid returns the token that the test uploaded.
-		if strings.Contains(commandLine[len(commandLine)-1], "/files/release-test-") {
-			token, readError := os.ReadFile("release-test-token")
-			return string(token), errors.Join(err, readError)
-		}
-		return output, err
+	saved := newTestServices
+	t.Cleanup(func() { newTestServices = saved })
+	newTestServices = func(rootsFile, proxy, user, password string) (testServices, error) {
+		m.lines = append(m.lines, "services trusting "+rootsFile+" through "+proxy)
+		return &fakeServices{}, nil
 	}
 	b := testBuild()
 	b.settings["RELEASE_TEST_DOMAIN"], b.settings["VM_INSTANCE_TYPE"] = "test.example", "m9g.medium"
 	b.settings["RELEASE_TEST_TAILSCALE_KEY_PARAMETER"] = "release-test-tailscale-key"
 	b.settings["RELEASE_TEST_EPHEMERAL_TAILSCALE_KEY_PARAMETER"] = "release-test-ephemeral-tailscale-key"
 	return m, b
+}
+
+// fakeServices records each request among the fake machine's commands. DAVid returns what was uploaded.
+type fakeServices struct{ uploaded string }
+
+func (f *fakeServices) Upload(address, content string) error {
+	f.uploaded = content
+	return run("upload", address)
+}
+
+func (f *fakeServices) Download(address string) (string, error) {
+	_, err := capture("download", address)
+	return f.uploaded, err
+}
+
+func (f *fakeServices) Deliver(server, message string) error { return run("deliver", server) }
+
+func (f *fakeServices) Search(server, subject string) (int, error) {
+	answer, err := capture("search", server)
+	found, _ := strconv.Atoi(answer)
+	return found, err
+}
+
+func (f *fakeServices) Handshake(server string) error { return run("handshake", server) }
+
+func (f *fakeServices) Redirect(address, host string) (int, error) {
+	answer, err := capture("redirect", address, host)
+	status, _ := strconv.Atoi(answer)
+	return status, err
 }
 
 func ran(m *fakeMachine, part string) bool {
@@ -55,11 +81,11 @@ func TestReleaseTestBootsTheCandidateAndUpdatesTheTestVM(t *testing.T) {
 	if err := b.testRelease(b.settings["VM_AMI_NAME"], 4, "snap-4"); err != nil {
 		t.Fatal(err)
 	}
-	order := []string{"--key latest", "register-image --name sealed-go-linux-vm-candidate", "--image-id ami-candidate", "get-console-output --latest --instance-id i-candidate", "--upload-file release-test-token",
+	order := []string{"--key latest", "register-image --name sealed-go-linux-vm-candidate", "--image-id ami-candidate", "get-console-output --latest --instance-id i-candidate", "upload https://david.t.ts.net/files/release-test-",
 		"terminate-instances --instance-ids i-candidate", "wait instance-terminated --instance-ids i-candidate",
 		"run-instances --launch-template LaunchTemplateName=sealed-go-linux-release-test-vm --image-id ami-1",
-		"--upload-file release-test-token", "create-snapshot --volume-id vol-own", "--bucket test-bucket --key releases/4/image", "reboot-instances", "get-console-output",
-		"--snapshot-id snap-before", "get-console-output", "--volume-id vol-own --delete-replaced-root-volume", "SEARCH SUBJECT",
+		"upload https://david.t.ts.net/files/release-test-", "create-snapshot --volume-id vol-own", "--bucket test-bucket --key releases/4/image", "reboot-instances", "get-console-output",
+		"--snapshot-id snap-before", "get-console-output", "--volume-id vol-own --delete-replaced-root-volume", "search solomail.t.ts.net:993",
 		"create-tags --resources i-new --tags Key=release,Value=4", "stop-instances --instance-ids i-new", "deregister-image --image-id ami-candidate"}
 	last := -1
 	for _, part := range order {
@@ -80,23 +106,7 @@ func TestReleaseTestTrustsTheStagingRootsAlone(t *testing.T) {
 	if err := b.testRelease(b.settings["VM_AMI_NAME"], 4, "snap-4"); err != nil {
 		t.Fatal(err)
 	}
-	checked := 0
-	for _, line := range m.lines {
-		if strings.Contains(line, "s_client") {
-			checked++
-			if !strings.Contains(line, "-verify_return_error -no-CApath -no-CAstore -CAfile letsencrypt/staging-roots.pem") {
-				t.Errorf("openssl trusts other roots: %q", line)
-			}
-		} else if strings.Contains(line, "--proxytunnel") {
-			checked++
-			if !strings.Contains(line, "--cacert letsencrypt/staging-roots.pem") {
-				t.Errorf("curl trusts other roots: %q", line)
-			}
-		}
-	}
-	if checked == 0 {
-		t.Error("the test checked no certificate")
-	}
+	m.index(t, "services trusting letsencrypt/staging-roots.pem through localhost:1055")
 }
 
 func TestReleaseTestTerminatesAVMThatFails(t *testing.T) {
@@ -116,7 +126,7 @@ func TestReleaseTestFailsAVMWhoseClockNeverSynchronizes(t *testing.T) {
 	if err := b.testRelease(b.settings["VM_AMI_NAME"], 4, "snap-4"); err == nil {
 		t.Fatal("the test passed")
 	}
-	if !ran(m, "terminate-instances --instance-ids i-candidate") || ran(m, "--upload-file") || ran(m, "--image-id ami-1") {
+	if !ran(m, "terminate-instances --instance-ids i-candidate") || ran(m, "upload ") || ran(m, "--image-id ami-1") {
 		t.Errorf("ran %q", m.lines)
 	}
 }
@@ -143,9 +153,9 @@ func TestReleaseTestWithoutAPublishedReleaseBootsTheCandidate(t *testing.T) {
 			if err := b.testRelease(b.settings["VM_AMI_NAME"], 4, "snap-4"); err != nil {
 				t.Fatal(err)
 			}
-			m.index(t, "--upload-file release-test-token")
-			m.index(t, "SEARCH SUBJECT")
-			m.index(t, "gologdb.t.ts.net:7001")
+			m.index(t, "upload https://david.t.ts.net/files/release-test-")
+			m.index(t, "search solomail.t.ts.net:993")
+			m.index(t, "handshake gologdb.t.ts.net:7001")
 			if ran(m, "--image-id ami-1") || ran(m, "reboot-instances") || ran(m, "test-bucket --key releases") {
 				t.Errorf("ran the update test: %q", m.lines)
 			}
@@ -155,7 +165,7 @@ func TestReleaseTestWithoutAPublishedReleaseBootsTheCandidate(t *testing.T) {
 
 func TestReleaseTestStopsAtACandidateThatFails(t *testing.T) {
 	m, b := releaseTestMachine(t, "")
-	m.answers["%{http_code}"] = "500"
+	m.answers["redirect "] = "500"
 	if err := b.testRelease(b.settings["VM_AMI_NAME"], 4, "snap-4"); err == nil {
 		t.Fatal("the test passed")
 	}

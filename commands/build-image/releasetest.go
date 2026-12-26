@@ -3,8 +3,11 @@ package main
 import (
 	"crypto/pbkdf2"
 	"crypto/rand"
+	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"os"
@@ -114,9 +117,15 @@ func (b *build) testRelease(vmAMIName string, release int, snapshot string) (fai
 		"david-password-hash": passwordHash, "mail-password-hash": passwordhash.Format(true, salt, derived),
 		"gologdb-admin-password-hash": passwordHash, "relay-password": rand.Text(), "desec-token": rand.Text(),
 	}
-	if secrets["dkim-key"], err = capture("openssl", "genpkey", "-quiet", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048"); err != nil {
+	dkimKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
 		return err
 	}
+	dkimDER, err := x509.MarshalPKCS8PrivateKey(dkimKey)
+	if err != nil {
+		return err
+	}
+	secrets["dkim-key"] = string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: dkimDER}))
 	putParameter := func(key, value string) error {
 		// The secrets reach the AWS CLI in a file, apart from its command line.
 		request, err := json.Marshal(map[string]any{"Name": commands.ReleaseTestPath + key, "Value": value, "Type": "SecureString", "Overwrite": true})
@@ -179,14 +188,9 @@ func (b *build) testRelease(vmAMIName string, release int, snapshot string) (fai
 			return err
 		}
 	}
-	// The files keep the key and the password off the command lines. A node whose state is in memory is ephemeral.
-	for file, content := range map[string]string{
-		"release-test-key": ephemeralAuthKey, "release-test-curl": `user = "` + releaseTestUser + ":" + password + `"` + "\n",
-		"release-test-token": token, "release-test-message": "Subject: " + token + "\r\n\r\n" + token + "\r\n",
-	} {
-		if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
-			return err
-		}
+	// The file keeps the key off the command line. A node whose state is in memory is ephemeral.
+	if err := os.WriteFile("release-test-key", []byte(ephemeralAuthKey), 0o600); err != nil {
+		return err
 	}
 	// The client runs the image's own tailscaled, in userspace, which leaves the instance's network as it is.
 	const socket = "release-test-tailscaled.sock"
@@ -211,39 +215,39 @@ func (b *build) testRelease(vmAMIName string, release int, snapshot string) (fai
 		return fmt.Errorf("the client's status names no MagicDNS suffix: %q", status)
 	}
 
-	curl := []string{"curl", "--silent", "--show-error", "--fail", "--max-time", "60", "--proxy", "http://" + releaseTestProxy, "--proxytunnel", "--config", "release-test-curl", "--cacert", stagingRootsFile}
+	services, err := newTestServices(stagingRootsFile, releaseTestProxy, releaseTestUser, password)
+	if err != nil {
+		return err
+	}
 	file := "https://david." + node.MagicDNSSuffix + "/files/release-test-" + token
 	solomail := "solomail." + node.MagicDNSSuffix
-	mailbox := "imaps://" + solomail + "/INBOX"
+	imapServer := solomail + ":993"
 	check := func(address string) error {
-		content, err := capture(append(curl, file)...)
+		content, err := services.Download(file)
 		if err != nil || content != token {
 			return errors.Join(err, fmt.Errorf("DAVid returned %q", content))
 		}
-		found, err := capture(append(curl, mailbox, "--request", "SEARCH SUBJECT "+token)...)
-		if err != nil || len(strings.Fields(strings.TrimPrefix(strings.TrimSpace(found), "* SEARCH"))) == 0 {
-			return errors.Join(err, fmt.Errorf("SoloMail's search found no message: %q", found))
+		found, err := services.Search(imapServer, token)
+		if err != nil || found == 0 {
+			return errors.Join(err, fmt.Errorf("SoloMail's search found %d messages", found))
 		}
 		for _, server := range []string{solomail + ":465", "gologdb." + node.MagicDNSSuffix + ":7001"} {
-			if _, err := capture("openssl", "s_client", "-brief", "-verify_return_error", "-no-CApath", "-no-CAstore", "-CAfile", stagingRootsFile,
-				"-proxy", releaseTestProxy, "-connect", server,
-				"-servername", strings.Split(server, ":")[0]); err != nil {
+			if err := services.Handshake(server); err != nil {
 				return err
 			}
 		}
-		redirect, err := capture("curl", "--silent", "--show-error", "--max-time", "30", "--output", "/dev/null", "--write-out", "%{http_code}",
-			"--header", "Host: "+domain, "http://"+address+"/")
-		if err != nil || !strings.HasPrefix(redirect, "3") {
-			return errors.Join(err, fmt.Errorf("caddy answered %q", redirect))
+		httpStatus, err := services.Redirect(address, domain)
+		if err != nil || httpStatus/100 != 3 {
+			return errors.Join(err, fmt.Errorf("caddy answered %d", httpStatus))
 		}
 		return nil
 	}
 	writeAndCheck := func(running, address string) error {
 		if err := retry(20, func() error {
-			if err := run(append(curl, "--upload-file", "release-test-token", file)...); err != nil {
+			if err := services.Upload(file, token); err != nil {
 				return err
 			}
-			return run(append(curl, "--upload-file", "release-test-message", mailbox)...)
+			return services.Deliver(imapServer, "Subject: "+token+"\r\n\r\n"+token+"\r\n")
 		}); err != nil {
 			return fmt.Errorf("writing data on release %s: %w", running, err)
 		}
