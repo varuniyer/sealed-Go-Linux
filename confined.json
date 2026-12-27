@@ -143,7 +143,7 @@
           "nodev",
           "noexec"
         ],
-        "mount_options": "rootcontext=system_u:object_r:var_t:s0"
+        "mount_options": "usrquota,rootcontext=system_u:object_r:var_t:s0"
       }
     },
     {
@@ -435,6 +435,7 @@
       ],
       "user_number": 2004,
       "group_number": 2004,
+      "disk_max": "100G",
       "owned_directories": [
         "/var/lib/gologdb"
       ],
@@ -474,6 +475,7 @@
       ],
       "user_number": 2003,
       "group_number": 2003,
+      "disk_max": "8G",
       "owned_directories": [
         "/var/lib/david"
       ],
@@ -514,6 +516,7 @@
       ],
       "user_number": 2007,
       "group_number": 2007,
+      "disk_max": "1G",
       "owned_directories": [
         "/var/lib/report-server"
       ],
@@ -570,6 +573,7 @@
       ],
       "user_number": 2002,
       "group_number": 2002,
+      "disk_max": "20G",
       "owned_directories": [
         "/var/lib/solomail"
       ],
@@ -624,6 +628,7 @@
       },
       "user_number": 2001,
       "group_number": 2001,
+      "disk_max": "1G",
       "owned_directories": [
         "/var/lib/caddy"
       ],

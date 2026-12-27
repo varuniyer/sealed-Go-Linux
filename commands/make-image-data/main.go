@@ -34,7 +34,7 @@ func makeData() error {
 			return err
 		}
 	}
-	if err := execute.Run(exec.Command("mke2fs", "-q", "-t", "ext4", "-b", "4096", "-I", "256", "-i", "16384", "-O", "metadata_csum,metadata_csum_seed",
+	if err := execute.Run(exec.Command("mke2fs", "-q", "-t", "ext4", "-b", "4096", "-I", "256", "-i", "16384", "-O", "metadata_csum,metadata_csum_seed,quota",
 		"-J", "size=128", "-E", "lazy_itable_init=0,lazy_journal_init=0,nodiscard", filesystem, "512M")); err != nil {
 		return err
 	}
