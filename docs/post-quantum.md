@@ -3,7 +3,7 @@
 Anyone who records encrypted traffic today can read it once a quantum computer breaks the key exchange that protected it. The deployment's TLS endpoints offer X25519MLKEM768, a hybrid of X25519 and the post-quantum ML-KEM. A connection uses that hybrid only if both endpoints support it. A signature matters only while someone verifies it, so the deployment's long-lived signatures stay classical.
 
 - **Tailnet**: Tailscale's handshake adds ML-KEM-768 from release 1.106 on, and the build takes only such releases (see [Tailscale](architecture.md)). Keep your devices on those releases too.
-- **Tailnet TLS**: `tailscaled` ends TLS for IMAP, submission, and DAVid, and GoLogDB ends its own, all with Go's TLS library, which offers X25519MLKEM768 by default.
+- **Tailnet TLS**: `tailscaled` ends TLS for IMAP, submission, DAVid, and the report page, and GoLogDB ends its own, all with Go's TLS library, which offers X25519MLKEM768 by default.
 - **Mail from the internet**: SoloMail ends the TLS of port 25 with Go's TLS library, so a sender that offers X25519MLKEM768 gets it.
 - **Caddy**: Caddy offers X25519MLKEM768 first by default (Caddy 2.11.9's source), and the `Caddyfile` keeps that default.
 - **Secret Delivery**: The `vm-resources` commands send pending secrets to Parameter Store through the AWS SDK for Go, and the VM reads them with Go's standard library. Both use Go's TLS, which negotiated the X25519MLKEM768 hybrid key exchange with Parameter Store's endpoint through the AWS SDK for Go (2026-12-06) and through Go's standard library, which the VM uses (2026-12-23).
