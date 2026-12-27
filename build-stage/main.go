@@ -283,6 +283,15 @@ func (r *stageRoot) run(command ...string) {
 		service := map[string]any{"name": "step", "command": command, "wait": true, "unlimited_log": true,
 			"memory_max":        "max",
 			"disabled_defaults": []string{"executable_mapping_block"}}
+		// confined denies a service what it leaves out, and a stage's tools differ, so the step takes each system
+		// call of the default filter, port, socket, ioctl, destination, and path of its image.
+		for _, name := range []string{"allowed_system_calls", "connect_tcp_ports", "bind_tcp_ports", "connect_udp_ports",
+			"bind_udp_ports", "allowed_sockets", "allowed_ioctls", "destinations"} {
+			service[name] = "any"
+		}
+		for _, name := range []string{"read_paths", "write_paths", "execute_paths"} {
+			service[name] = []string{"/"}
+		}
 		if r.disconnected {
 			service["private_network_namespace"] = struct{}{}
 		} else {
