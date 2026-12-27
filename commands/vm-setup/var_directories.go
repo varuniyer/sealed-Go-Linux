@@ -27,14 +27,6 @@ func makeDirectory(path string, mode uint32, user, group int) error {
 	return nil
 }
 
-// makeLink makes path a symbolic link to target in place of any file or link there.
-func makeLink(target string, path string) error {
-	if err := syscall.Unlink(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return &fs.PathError{Op: "unlink", Path: path, Err: err}
-	}
-	return os.Symlink(target, path)
-}
-
 // chownTree sets the owner of the tree at path to the user and group, each symbolic link itself and not its target.
 func chownTree(path string, user, group int) error {
 	return filepath.WalkDir(path, func(entry string, _ fs.DirEntry, err error) error {
@@ -55,11 +47,8 @@ func makeVarDirectories() error {
 		user, group int
 	}{
 		{"/var/lib", 0o755, -1, -1},
-		{"/var/log", 0o755, -1, -1},
-		{"/run/lock", 0o755, -1, -1},
 		{"/run/caddy", 0o755, -1, -1},
 		{"/run/tailscaled-environment", 0o755, -1, -1},
-		{"/var/tmp", 0o1777, -1, -1},
 		{"/var/lib/boot-configuration", 0o700, -1, -1},
 		{"/run/boot-configuration", 0o700, -1, -1},
 		// Each service's path lists name its directory before the service starts, so these exist before
@@ -85,12 +74,6 @@ func makeVarDirectories() error {
 		if strings.HasPrefix(directory.path, "/run/") {
 			relabeled = append(relabeled, directory.path)
 		}
-	}
-	if err := makeLink("../run", "/var/run"); err != nil {
-		return err
-	}
-	if err := makeLink("../run/lock", "/var/lock"); err != nil {
-		return err
 	}
 	// Every boot sets the owners and labels, so an image update that changes the SELinux policy leaves each file readable.
 	if err := chownTree("/var/lib/tailscale", tailscaleID, tailscaleID); err != nil {

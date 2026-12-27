@@ -110,9 +110,5 @@ func setUpImage() error {
 	if err := os.Chown(resolvConf, dhcpClientID, dhcpClientID); err != nil {
 		return err
 	}
-	const caddyfile = "/etc/caddy/Caddyfile"
-	if err := os.Chown(caddyfile, 0, caddyID); err != nil {
-		return err
-	}
-	return os.Chmod(caddyfile, 0o640)
+	return nil
 }

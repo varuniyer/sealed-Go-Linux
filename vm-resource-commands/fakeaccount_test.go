@@ -257,14 +257,6 @@ func (account *fakeAccount) handle(call awsfake.Call) (any, error) {
 			return nil, &ssmtypes.ParameterNotFound{}
 		}
 		return &ssm.GetParameterOutput{Parameter: &ssmtypes.Parameter{Name: request.Name, Value: aws.String(parameter.value)}}, nil
-	case *ssm.GetParametersInput:
-		response := &ssm.GetParametersOutput{}
-		for _, name := range request.Names {
-			if parameter, found := account.parameters[name]; found {
-				response.Parameters = append(response.Parameters, ssmtypes.Parameter{Name: aws.String(name), Value: aws.String(parameter.value)})
-			}
-		}
-		return response, nil
 	case *ssm.GetParametersByPathInput:
 		response := &ssm.GetParametersByPathOutput{}
 		for _, name := range slices.Sorted(maps.Keys(account.parameters)) {
