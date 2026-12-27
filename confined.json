@@ -7,7 +7,11 @@
       ],
       "capabilities": [
         "CAP_SYS_ADMIN"
-      ]
+      ],
+      "read_paths": "any",
+      "write_paths": "any",
+      "execute_paths": "any",
+      "connect_unix_paths": "any"
     },
     {
       "execute_again": true
@@ -24,8 +28,10 @@
         "CAP_FOWNER",
         "CAP_DAC_READ_SEARCH"
       ],
-      "disabled_defaults": [
-        "private_devices"
+      "write_paths": [
+        "/dev",
+        "/etc",
+        "/run"
       ]
     },
     {
@@ -78,6 +84,9 @@
       ],
       "disabled_defaults": [
         "protected_paths"
+      ],
+      "write_paths": [
+        "/proc/sys/net/ipv4"
       ]
     },
     {
@@ -88,6 +97,11 @@
       ],
       "capabilities": [
         "CAP_SYS_MODULE"
+      ],
+      "read_paths": [
+        "/usr/lib/modules-load.d",
+        "/usr/lib/modules",
+        "/proc/sys/kernel/osrelease"
       ]
     },
     {
@@ -98,6 +112,14 @@
       ],
       "capabilities": [
         "CAP_NET_ADMIN"
+      ],
+      "allowed_sockets": [
+        "udp4"
+      ],
+      "destinations": "any",
+      "allowed_ioctls": [
+        35091,
+        35092
       ]
     },
     {
@@ -108,17 +130,27 @@
       "capabilities": [
         "CAP_NET_ADMIN"
       ],
+      "allowed_sockets": [
+        "netlink:generic"
+      ],
+      "read_paths": [
+        "/sys/bus/pci/drivers/ena"
+      ],
       "timeout_seconds": 30
     },
     {
       "run_command": [
         "/usr/libexec/link-phc"
       ],
-      "disabled_defaults": [
-        "private_devices"
-      ],
       "capabilities": [
         "CAP_CHOWN"
+      ],
+      "read_paths": [
+        "/sys/class/ptp",
+        "/sys/devices"
+      ],
+      "write_paths": [
+        "/dev"
       ],
       "timeout_seconds": 30
     },
@@ -133,6 +165,20 @@
       ],
       "disabled_defaults": [
         "system_call_filter"
+      ],
+      "read_paths": "any",
+      "write_paths": "any",
+      "execute_paths": "any",
+      "connect_unix_paths": "any",
+      "allowed_ioctls": [
+        3241737475,
+        3241737476,
+        3241737478,
+        3241737481,
+        4712,
+        4713,
+        2148012658,
+        1074292240
       ],
       "timeout_seconds": 600
     },
@@ -184,6 +230,13 @@
         "CAP_CHOWN",
         "CAP_FOWNER",
         "CAP_DAC_READ_SEARCH"
+      ],
+      "read_paths": [
+        "/etc/selinux"
+      ],
+      "write_paths": [
+        "/var",
+        "/run"
       ]
     }
   ],
