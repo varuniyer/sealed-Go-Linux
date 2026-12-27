@@ -24,7 +24,7 @@ const projectSources = "/root/project-sources"
 var checksDirectory = "/root/checks"
 
 // runChecks runs the projects' checks at the same time and prints each one's log. The checks may change their clones,
-// so each takes its own copy. A check that reads confined takes its clone as the argument and copies it itself.
+// so each takes its own copy.
 func runChecks(ctx context.Context, clones []string) error {
 	// A return before the last wait ends the checks that run.
 	ctx, cancel := context.WithCancel(ctx)
@@ -49,7 +49,7 @@ func runChecks(ctx context.Context, clones []string) error {
 		program := directory + ".check"
 		cloneCopy := filepath.Join(directory, project)
 		build := exec.CommandContext(ctx, "go", "build", "-C", cloneCopy, "-o", program, "./check")
-		check := exec.CommandContext(ctx, program, filepath.Join(projectSources, "confined"))
+		check := exec.CommandContext(ctx, program)
 		check.Dir = cloneCopy
 		build.Stdout, build.Stderr, check.Stdout, check.Stderr = log, log, log, log
 		results[i] = make(chan error, 1)
