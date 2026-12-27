@@ -87,8 +87,9 @@ var commandsCompile = declare(&stage{name: "commands-compile", steps: func(r *st
 	r.from(sourceBuilder)
 	r.copyFrom(goRelease, "/go", "/go")
 	r.copy("/commands/", "commands/")
-	// The tests of commands/ read confined.json beside the module, as in the checkout.
+	// The tests of commands/ read confined.json and selinux/confined.fc beside the module, as in the checkout.
 	r.copy("/", "confined.json")
+	r.copy("/selinux/", "selinux/confined.fc")
 	r.changeDirectory("/commands")
 	r.setEnvironment(goEnvironment...)
 	r.run("go", "get", "golang.org/x/crypto@latest")

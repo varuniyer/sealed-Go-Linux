@@ -61,3 +61,46 @@ func TestConfinedPathListsKeepSecretsFromOtherServices(t *testing.T) {
 		}
 	}
 }
+
+// Each service's selinux_context names the domain that selinux/confined.fc's label of its program leads to.
+func TestConfinedSELinuxContextsMatchFileContexts(t *testing.T) {
+	text, err := os.ReadFile("../confined.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var configuration struct {
+		Services []struct {
+			Name           string   `json:"name"`
+			Command        []string `json:"command"`
+			SELinuxContext string   `json:"selinux_context"`
+		} `json:"services"`
+	}
+	if err := json.Unmarshal(text, &configuration); err != nil {
+		t.Fatal(err)
+	}
+	fileContexts, err := os.ReadFile("../selinux/confined.fc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	programs := map[string]string{}
+	for _, line := range strings.Split(string(fileContexts), "\n") {
+		if fields := strings.Fields(line); len(fields) == 3 && fields[1] == "--" {
+			programs[fields[0]] = fields[2]
+		}
+	}
+	domains := map[string]bool{}
+	for _, service := range configuration.Services {
+		// These run once in init_t. The list is the test's own, so that a service that lacks a context by mistake fails.
+		if slices.Contains([]string{"network", "boot-configuration", "tailscale-up"}, service.Name) {
+			continue
+		}
+		domain, ok := strings.CutSuffix(strings.TrimPrefix(service.SELinuxContext, "system_u:system_r:"), "_t:s0")
+		if !ok || domains[domain] {
+			t.Errorf("%s needs a domain of its own, and has the context %q", service.Name, service.SELinuxContext)
+		}
+		domains[domain] = true
+		if want := "gen_context(system_u:object_r:" + domain + "_exec_t,s0)"; programs[service.Command[0]] != want {
+			t.Errorf("selinux/confined.fc labels %s %q, not %s", service.Command[0], programs[service.Command[0]], want)
+		}
+	}
+}

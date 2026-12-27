@@ -271,6 +271,7 @@
   "services": [
     {
       "name": "dhcp-client",
+      "selinux_context": "system_u:system_r:dhcp_client_t:s0",
       "memory_max": "256M",
       "allowed_sockets": "any",
       "destinations": "any",
@@ -332,6 +333,7 @@
     },
     {
       "name": "release-fetcher",
+      "selinux_context": "system_u:system_r:release_fetcher_t:s0",
       "memory_max": "256M",
       "destinations": [
         "resolvers",
@@ -376,6 +378,7 @@
     },
     {
       "name": "update",
+      "selinux_context": "system_u:system_r:image_update_t:s0",
       "memory_max": "512M",
       "generate": {
         "main_package_directory": "project-sources/erofs-verity-image",
@@ -474,6 +477,7 @@
     },
     {
       "name": "phc-clock-sync",
+      "selinux_context": "system_u:system_r:phc_clock_sync_t:s0",
       "memory_max": "256M",
       "allowed_ioctls": [
         3300932873
@@ -506,6 +510,7 @@
     },
     {
       "name": "tailscaled",
+      "selinux_context": "system_u:system_r:tailscaled_t:s0",
       "memory_max": "512M",
       "allowed_system_calls": "any",
       "allowed_ioctls": "any",
@@ -604,6 +609,7 @@
     },
     {
       "name": "gologdb",
+      "selinux_context": "system_u:system_r:gologdb_t:s0",
       "memory_max": "${GOLOGDB_MEMORY_MAX}",
       "command": [
         "/usr/libexec/gologdb",
@@ -657,6 +663,7 @@
     },
     {
       "name": "david",
+      "selinux_context": "system_u:system_r:david_t:s0",
       "memory_max": "512M",
       "command": [
         "/usr/libexec/david",
@@ -699,6 +706,7 @@
     },
     {
       "name": "report-server",
+      "selinux_context": "system_u:system_r:report_server_t:s0",
       "memory_max": "512M",
       "command": [
         "/usr/libexec/report-server",
@@ -738,6 +746,7 @@
     },
     {
       "name": "solomail",
+      "selinux_context": "system_u:system_r:solomail_t:s0",
       "memory_max": "${SOLOMAIL_MEMORY_MAX}",
       "destinations": [
         "resolvers",
@@ -824,6 +833,7 @@
     },
     {
       "name": "caddy",
+      "selinux_context": "system_u:system_r:caddy_t:s0",
       "memory_max": "512M",
       "destinations": [
         "resolvers",
