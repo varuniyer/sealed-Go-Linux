@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 
 	"commands"
@@ -46,6 +47,8 @@ func chownTree(path string, user, group int) error {
 
 // makeVarDirectories makes what programs expect under /var, which the first boot finds empty, and the services' directories.
 func makeVarDirectories() error {
+	// The policy gives the directories of /run types of their own, as it does /var's.
+	relabeled := []string{"/var"}
 	for _, directory := range []struct {
 		path        string
 		mode        uint32
@@ -79,6 +82,9 @@ func makeVarDirectories() error {
 		if err := makeDirectory(directory.path, directory.mode, directory.user, directory.group); err != nil {
 			return err
 		}
+		if strings.HasPrefix(directory.path, "/run/") {
+			relabeled = append(relabeled, directory.path)
+		}
 	}
 	if err := makeLink("../run", "/var/run"); err != nil {
 		return err
@@ -93,8 +99,8 @@ func makeVarDirectories() error {
 	if err := chownTree("/var/lib/caddy", caddyID, caddyID); err != nil {
 		return err
 	}
-	if !relabelTrees("/var") {
-		return errors.New("relabeling /var failed")
+	if !relabelTrees(relabeled...) {
+		return errors.New("relabeling /var and the directories of /run failed")
 	}
 	return nil
 }

@@ -1,1 +1,66 @@
-## <summary>The confined init.</summary>
+## <summary>The confined init and the domains of the VM's services.</summary>
+
+########################################
+## <summary>Make a domain that the confined init enters when it executes the domain's program.</summary>
+## <param name="domain"><summary>This is the service's domain.</summary></param> <param name="entry_point"><summary>This type labels the program's file.</summary></param>
+interface(`confined_service',`
+	gen_require(`
+		attribute confined_service_domain;
+		type init_t;
+		role system_r;
+	')
+
+	typeattribute $1 confined_service_domain;
+	domain_type($1)
+	domain_entry_file($1, $2)
+	role system_r types $1;
+
+	# confined sets no_new_privs on a service before it executes the program of the service, whose file is on a
+	# nosuid mount of the root that confined makes for the service. Without these two permissions the kernel
+	# keeps the service in init_t without an error, so confined.json names the context of each service, which
+	# confined checks.
+	domtrans_pattern(init_t, $2, $1)
+	allow init_t $1:process2 { nnp_transition nosuid_transition };
+')
+
+########################################
+## <summary>Give a domain a directory tree of its own, which it reads and writes.</summary>
+## <param name="domain"><summary>This is the service's domain.</summary></param> <param name="type"><summary>This type labels the tree.</summary></param>
+interface(`confined_manage_tree',`
+	allow $1 $2:dir manage_dir_perms;
+	allow $1 $2:file manage_file_perms;
+	allow $1 $2:lnk_file manage_lnk_file_perms;
+')
+
+########################################
+## <summary>Let a domain read a directory tree.</summary>
+## <param name="domain"><summary>This is the service's domain.</summary></param> <param name="type"><summary>This type labels the tree.</summary></param>
+interface(`confined_read_tree',`
+	allow $1 $2:dir list_dir_perms;
+	allow $1 $2:file read_file_perms;
+	allow $1 $2:lnk_file read_lnk_file_perms;
+')
+
+########################################
+## <summary>Let a domain accept and serve connections on a socket that the confined init listens on and passes to it.</summary>
+## <param name="domain"><summary>This is the service's domain.</summary></param> <param name="class"><summary>This is the socket's object class.</summary></param>
+interface(`confined_serve_passed_socket',`
+	gen_require(`
+		type init_t;
+	')
+
+	allow $1 init_t:$2 { accept getattr getopt ioctl read setopt shutdown write };
+')
+
+########################################
+## <summary>Let a domain connect to a Unix socket that the confined init listens on, in a directory of its own type.</summary>
+## <param name="domain"><summary>This is the client's domain.</summary></param> <param name="type"><summary>This type labels the socket's directory and file.</summary></param>
+interface(`confined_connect_passed_socket',`
+	gen_require(`
+		type init_t;
+	')
+
+	allow $1 $2:dir search_dir_perms;
+	allow $1 $2:sock_file { getattr write };
+	allow $1 init_t:unix_stream_socket connectto;
+')
