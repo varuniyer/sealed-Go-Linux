@@ -237,8 +237,9 @@ func TestLinkPhc(t *testing.T) {
 		m.files["/sys/class/ptp/ptp1"] = ""
 		m.files["/sys/class/ptp/ptp1/clock_name"] = "ena-ptp-05\n"
 	}
-	if !LinkPhc() || m.links["/dev/ptp_ena"] != "ptp1" {
-		t.Errorf("links %v, logs %v", m.links, m.logs)
+	// 2010 is the user of phc-clock-sync in confined.json.
+	if !LinkPhc() || m.links["/dev/ptp_ena"] != "ptp1" || m.owners["/dev/ptp1"] != 2010 {
+		t.Errorf("links %v, owners %v, logs %v", m.links, m.owners, m.logs)
 	}
 }
 

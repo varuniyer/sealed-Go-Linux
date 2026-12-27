@@ -102,6 +102,14 @@ func setUpImage() error {
 			return err
 		}
 	}
+	// dhcp-client, user 2008 of /etc/confined.json, writes this file at each lease.
+	const resolvConf = "/etc/resolv.conf"
+	if err := os.WriteFile(resolvConf, nil, 0o644); err != nil {
+		return err
+	}
+	if err := os.Chown(resolvConf, dhcpClientID, dhcpClientID); err != nil {
+		return err
+	}
 	const caddyfile = "/etc/caddy/Caddyfile"
 	if err := os.Chown(caddyfile, 0, caddyID); err != nil {
 		return err

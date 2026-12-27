@@ -23,8 +23,8 @@ func WaitForDefaultRoute() bool {
 	}
 }
 
-// LinkPhc waits for the clock of the network device's PTP hardware clock and links /dev/ptp_ena to
-// it. The step's time limit ends the wait.
+// LinkPhc waits for the clock of the network device's PTP hardware clock, links /dev/ptp_ena to it, and
+// gives the clock's device to PHC-clock-sync, user 2010 of /etc/confined.json. The step's time limit ends the wait.
 func LinkPhc() bool {
 	clock := ""
 	for {
@@ -42,6 +42,10 @@ func LinkPhc() bool {
 	}
 	if !symlink(clock, "/dev/ptp_ena") {
 		logLine("The link /dev/ptp_ena could not be made to " + clock + ".")
+		return false
+	}
+	if !changeOwner("/dev/"+clock, 2010) {
+		logLine("Giving /dev/" + clock + " to PHC-clock-sync failed.")
 		return false
 	}
 	return true

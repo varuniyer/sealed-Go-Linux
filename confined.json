@@ -117,6 +117,9 @@
       "disabled_defaults": [
         "private_devices"
       ],
+      "capabilities": [
+        "CAP_CHOWN"
+      ],
       "timeout_seconds": 30
     },
     {
@@ -200,6 +203,8 @@
         "/usr/libexec/confined/dhcp-client",
         "auto"
       ],
+      "user_number": 2008,
+      "group_number": 2008,
       "restart": true,
       "capabilities": [
         "CAP_NET_ADMIN",
@@ -224,6 +229,8 @@
       "command": [
         "/usr/libexec/wait-for-default-route"
       ],
+      "user_number": 2009,
+      "group_number": 2009,
       "capabilities": [],
       "connect_tcp_ports": [],
       "bind_tcp_ports": [],
@@ -347,13 +354,17 @@
       "generate": {
         "main_package_directory": "project-sources/phc-clock-sync",
         "settings": [
-          "allowed_system_calls",
-          "capabilities"
+          "allowed_system_calls"
         ]
       },
+      "capabilities": [
+        "CAP_SYS_TIME"
+      ],
       "command": [
         "/usr/libexec/phc-clock-sync"
       ],
+      "user_number": 2010,
+      "group_number": 2010,
       "devices": [
         "/dev/ptp_ena"
       ],
