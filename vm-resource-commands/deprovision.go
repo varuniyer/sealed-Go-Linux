@@ -20,15 +20,15 @@ func (env environment) deprovision() string {
 	if failure != "" {
 		return failure
 	}
-	// A test instance holds the build security group, and the release test's VM holds its own, which the stack's
-	// deletion removes.
-	var buildAndTestInstancesAndReleaseTestVM []string
-	for _, name := range []string{s.BuildInstanceName, s.TestInstanceName, commands.ReleaseTestName} {
+	// Test and publisher instances hold the build security group, and the release test's VM holds its own, which the
+	// stack's deletion removes.
+	var stackInstances []string
+	for _, name := range []string{s.BuildInstanceName, s.TestInstanceName, s.PublisherInstanceName, commands.ReleaseTestName} {
 		ids, failure := findInstances(name, unterminated)
 		if failure != "" {
 			return failure
 		}
-		buildAndTestInstancesAndReleaseTestVM = append(buildAndTestInstancesAndReleaseTestVM, ids...)
+		stackInstances = append(stackInstances, ids...)
 	}
 	// A build that stopped during its release test left the candidate AMI registered.
 	var vmAMIs []machine.Image
@@ -92,7 +92,7 @@ func (env environment) deprovision() string {
 			keyAliases = append(keyAliases, key.Alias)
 		}
 	}
-	if !vmFound && len(buildAndTestInstancesAndReleaseTestVM) == 0 && len(vmAMIs) == 0 && len(snapshotIDs) == 0 && len(volumeIDs) == 0 && !stackFound && len(vmKeys) == 0 && len(buildKeys) == 0 && len(releaseTestKeys) == 0 && len(keyAliases) == 0 {
+	if !vmFound && len(stackInstances) == 0 && len(vmAMIs) == 0 && len(snapshotIDs) == 0 && len(volumeIDs) == 0 && !stackFound && len(vmKeys) == 0 && len(buildKeys) == 0 && len(releaseTestKeys) == 0 && len(keyAliases) == 0 {
 		machine.Log("Nothing that provision makes exists, so deprovision changes nothing.")
 		return ""
 	}
@@ -112,7 +112,7 @@ func (env environment) deprovision() string {
 
 	// A run of the build state machine launches both instances at its start, so terminating them stops each build,
 	// which would otherwise register a VM AMI after the deletion. The run then ends within its five-minute wait.
-	instanceIDs := buildAndTestInstancesAndReleaseTestVM
+	instanceIDs := stackInstances
 	if vmFound {
 		instanceIDs = append(instanceIDs, vmInstanceID)
 	}
@@ -121,7 +121,7 @@ func (env environment) deprovision() string {
 		if failure != "" {
 			return failure
 		}
-		machine.Log("deprovision is terminating the VM and the build instances and waiting until they end.")
+		machine.Log("deprovision is terminating the VM and the build, test, and publisher instances and waiting until they end.")
 		// The wait ends when every instance is terminated and fails once one is pending or stopping,
 		// as the AWS SDK's InstanceTerminated waiter does, or after an hour.
 		deadline := machine.Now() + 3600
@@ -143,7 +143,7 @@ func (env environment) deprovision() string {
 				break
 			}
 			if machine.Now()+text.PollSeconds > deadline {
-				return "the VM and the build instances are not terminated an hour after deprovision terminated them"
+				return "the VM and the build, test, and publisher instances are not terminated an hour after deprovision terminated them"
 			}
 			if !machine.Pause(text.PollSeconds, false) {
 				return text.Interrupted

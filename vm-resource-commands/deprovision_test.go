@@ -78,3 +78,15 @@ func TestDeprovisionDeletesTheDowngradeTestSnapshotsAndDetachedVolumes(t *testin
 		t.Errorf("deprovision kept the snapshots %v and the volumes %v", account.snapshotIDs, account.volumeIDs)
 	}
 }
+
+func TestDeprovisionTerminatesAPublisherInstance(t *testing.T) {
+	account := provisioned(t)
+	publisher := &fakeInstance{id: "i-publisher", name: account.settings.PublisherInstanceName, state: "running"}
+	account.instances = append(account.instances, publisher)
+	if failure := account.environment().deprovision(); failure != "" {
+		t.Fatal(failure)
+	}
+	if publisher.state != "terminated" {
+		t.Fatalf("deprovision left the publisher instance %s", publisher.state)
+	}
+}
