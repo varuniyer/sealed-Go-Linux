@@ -530,9 +530,8 @@ Resources:
           FromPort: 80
           ToPort: 80
           SourceSecurityGroupId: !GetAtt BuildSecurityGroup.GroupId
-  # Each build runs on its own instance, whose Fedora cloud AMI has the cgroups v2 that Podman 6 needs.
-  # A hop limit of 1 keeps the role's credentials from the build's containers. vm-resources records the
-  # AMI to boot under the build-instance-ami-id parameter.
+  # Each build runs on its own instance, which boots a Fedora cloud AMI. vm-resources records the AMI to
+  # boot under the build-instance-ami-id parameter.
   BuildLaunchTemplate:
     Type: AWS::EC2::LaunchTemplate
     Properties:
