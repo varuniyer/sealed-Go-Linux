@@ -46,6 +46,7 @@ Then edit these settings in `settings.json`:
 - `CONFINED_REPOSITORY`, `DAVID_REPOSITORY`, `SOLOMAIL_REPOSITORY`, `GOLOGDB_REPOSITORY`, `PHC_CLOCK_SYNC_REPOSITORY`, and `EROFS_VERITY_IMAGE_REPOSITORY` are the names of the CodeCommit repositories of the six projects (see [Project Sources](architecture.md)).
 - `SIGNED_GO_BUILD_REPOSITORY` is the name of the CodeCommit repository that holds signed-go-build's source, which the build compiles (see [GitHub Releases](architecture.md)).
 - `SOLOMAIL_GOMEMLIMIT` and `GOLOGDB_GOMEMLIMIT` set, in bytes, the `GOMEMLIMIT` of SoloMail and GoLogDB, the soft limit toward which each one's garbage collector works.
+- `SOLOMAIL_MEMORY_MAX` and `GOLOGDB_MEMORY_MAX` set, in bytes, the `memory.max` of SoloMail's and GoLogDB's cgroups, past which the kernel ends the service. Keep each above the same server's `GOMEMLIMIT`.
 - `SOLOMAIL_LARGE_MESSAGE_COUNT` sets how many messages of more than 1 MiB SoloMail holds at a time.
 - `GOLOGDB_REQUEST_SEMAPHORE_BYTES`, at least 64 MiB, and `GOLOGDB_REPLY_SEMAPHORE_BYTES`, at least 8 MiB, set in bytes how much GoLogDB holds at a time for large requests and for scan and multi-get replies.
 - `BUILDER_KEY` is the alias of the KMS key that signs the builder image.

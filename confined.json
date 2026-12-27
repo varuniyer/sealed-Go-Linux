@@ -189,6 +189,7 @@
   "services": [
     {
       "name": "dhcp-client",
+      "memory_max": "256M",
       "generate": {
         "main_package_directory": "project-sources/confined/init/dhcp-client",
         "settings": [
@@ -212,6 +213,7 @@
     },
     {
       "name": "network",
+      "memory_max": "256M",
       "generate": {
         "main_package_directory": "commands/wait-for-default-route",
         "settings": [
@@ -231,6 +233,7 @@
     },
     {
       "name": "release-fetcher",
+      "memory_max": "256M",
       "generate": {
         "main_package_directory": "project-sources/erofs-verity-image",
         "settings": [
@@ -269,6 +272,7 @@
     },
     {
       "name": "update",
+      "memory_max": "512M",
       "generate": {
         "main_package_directory": "project-sources/erofs-verity-image",
         "settings": [
@@ -299,6 +303,7 @@
     },
     {
       "name": "boot-configuration",
+      "memory_max": "256M",
       "generate": {
         "main_package_directory": "commands/boot-configuration",
         "settings": [
@@ -338,6 +343,7 @@
     },
     {
       "name": "phc-clock-sync",
+      "memory_max": "256M",
       "generate": {
         "main_package_directory": "project-sources/phc-clock-sync",
         "settings": [
@@ -361,6 +367,7 @@
     },
     {
       "name": "tailscaled",
+      "memory_max": "512M",
       "environment": [
         "TS_NO_LOGS_NO_SUPPORT=true",
         "TS_DEBUG_ENV_FILE=/run/tailscaled-environment/environment"
@@ -386,6 +393,7 @@
     },
     {
       "name": "tailscale-up",
+      "memory_max": "256M",
       "command": [
         "/usr/libexec/tailscale-up"
       ],
@@ -413,6 +421,7 @@
     },
     {
       "name": "gologdb",
+      "memory_max": "${GOLOGDB_MEMORY_MAX}",
       "command": [
         "/usr/libexec/gologdb",
         "-data-directory",
@@ -464,6 +473,7 @@
     },
     {
       "name": "david",
+      "memory_max": "512M",
       "command": [
         "/usr/libexec/david",
         "-data-directory",
@@ -505,6 +515,7 @@
     },
     {
       "name": "report-server",
+      "memory_max": "512M",
       "command": [
         "/usr/libexec/report-server",
         "-data-directory",
@@ -526,7 +537,6 @@
           "allowed_system_calls"
         ]
       },
-      "memory_max": "512M",
       "connect_tcp_ports": [],
       "bind_tcp_ports": [],
       "restart": true,
@@ -544,6 +554,7 @@
     },
     {
       "name": "solomail",
+      "memory_max": "${SOLOMAIL_MEMORY_MAX}",
       "command": [
         "/usr/libexec/solomail",
         "-data-directory",
@@ -620,6 +631,7 @@
     },
     {
       "name": "caddy",
+      "memory_max": "512M",
       "generate": {
         "system_call_list_file": "caddy-binary/caddy-system-calls.list",
         "settings": [

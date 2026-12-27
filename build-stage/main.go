@@ -281,6 +281,7 @@ func (r *stageRoot) run(command ...string) {
 		// program that runs dynamically linked tools, whose loader maps their libraries executable.
 		binds := []bind{}
 		service := map[string]any{"name": "step", "command": command, "wait": true, "unlimited_log": true,
+			"memory_max":        "max",
 			"disabled_defaults": []string{"executable_mapping_block"}}
 		if r.disconnected {
 			service["private_network_namespace"] = struct{}{}

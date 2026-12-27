@@ -35,9 +35,11 @@ type Settings struct {
 	ErofsVerityImageRepository                string
 	SignedGoBuildRepository                   string
 	GologdbGOMEMLIMIT                         int
+	GologdbMemoryMax                          int
 	GologdbRequestSemaphoreBytes              int
 	GologdbReplySemaphoreBytes                int
 	SolomailGOMEMLIMIT                        int
+	SolomailMemoryMax                         int
 	SolomailLargeMessageCount                 int
 	VMAMIName                                 string
 	Repository                                string
@@ -222,12 +224,16 @@ func Load(path string) (Settings, string) {
 			settings.MTASTSMode, failure = readText(content, at, key, settings.MTASTSMode)
 		case "GOLOGDB_GOMEMLIMIT":
 			settings.GologdbGOMEMLIMIT, failure = readInteger(content, at, key, settings.GologdbGOMEMLIMIT)
+		case "GOLOGDB_MEMORY_MAX":
+			settings.GologdbMemoryMax, failure = readInteger(content, at, key, settings.GologdbMemoryMax)
 		case "GOLOGDB_REQUEST_SEMAPHORE_BYTES":
 			settings.GologdbRequestSemaphoreBytes, failure = readInteger(content, at, key, settings.GologdbRequestSemaphoreBytes)
 		case "GOLOGDB_REPLY_SEMAPHORE_BYTES":
 			settings.GologdbReplySemaphoreBytes, failure = readInteger(content, at, key, settings.GologdbReplySemaphoreBytes)
 		case "SOLOMAIL_GOMEMLIMIT":
 			settings.SolomailGOMEMLIMIT, failure = readInteger(content, at, key, settings.SolomailGOMEMLIMIT)
+		case "SOLOMAIL_MEMORY_MAX":
+			settings.SolomailMemoryMax, failure = readInteger(content, at, key, settings.SolomailMemoryMax)
 		case "SOLOMAIL_LARGE_MESSAGE_COUNT":
 			settings.SolomailLargeMessageCount, failure = readInteger(content, at, key, settings.SolomailLargeMessageCount)
 		case "MTA_STS_MAX_AGE":
@@ -318,9 +324,11 @@ func Load(path string) (Settings, string) {
 		textFailure("MTA_STS_MODE", settings.MTASTSMode),
 		countFailure("MTA_STS_MAX_AGE", settings.MTASTSMaxAge),
 		countFailure("GOLOGDB_GOMEMLIMIT", settings.GologdbGOMEMLIMIT),
+		countFailure("GOLOGDB_MEMORY_MAX", settings.GologdbMemoryMax),
 		countFailure("GOLOGDB_REQUEST_SEMAPHORE_BYTES", settings.GologdbRequestSemaphoreBytes),
 		countFailure("GOLOGDB_REPLY_SEMAPHORE_BYTES", settings.GologdbReplySemaphoreBytes),
 		countFailure("SOLOMAIL_GOMEMLIMIT", settings.SolomailGOMEMLIMIT),
+		countFailure("SOLOMAIL_MEMORY_MAX", settings.SolomailMemoryMax),
 		countFailure("SOLOMAIL_LARGE_MESSAGE_COUNT", settings.SolomailLargeMessageCount),
 		textFailure("WEBSITE_REPOSITORY", settings.WebsiteRepository),
 		textFailure("CONFINED_REPOSITORY", settings.ConfinedRepository),
