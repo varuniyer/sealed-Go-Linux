@@ -137,14 +137,11 @@ corenet_udp_bind_generic_node(solomail_t)
 corenet_udp_bind_generic_node(caddy_t)
 
 ########################################
-# dhcp-client takes a lease over a packet socket, sets the interface's flags and MTU with ioctls on a UDP
-# socket, adds its address and default route through routing netlink, and writes /etc/resolv.conf.
+# dhcp-client takes a lease over a packet socket, sets the interface's flags and MTU with ioctls on a routing
+# netlink socket, adds its address and default route through routing netlink, and writes /etc/resolv.conf.
 allow dhcp_client_t self:capability { net_admin net_bind_service net_raw };
 allow dhcp_client_t self:packet_socket create_socket_perms;
-allow dhcp_client_t self:udp_socket create_socket_perms;
 allow dhcp_client_t self:netlink_route_socket { create_netlink_socket_perms nlmsg_read nlmsg_write };
-corenet_udp_bind_generic_node(dhcp_client_t)
-corenet_udp_bind_dhcpc_port(dhcp_client_t)
 allow dhcp_client_t net_conf_t:file rw_file_perms;
 kernel_read_network_state(dhcp_client_t)
 

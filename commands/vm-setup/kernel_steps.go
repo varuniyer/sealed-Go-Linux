@@ -12,11 +12,11 @@ import (
 	"unsafe"
 )
 
-// selinuxfs is where the kernel's SELinux files are mounted.
+// selinuxfs is where a step of /etc/confined.json mounts the kernel's SELinux files ahead of load-policy.
 const selinuxfs = "/sys/fs/selinux"
 
-// loadPolicy mounts selinuxfs, sets enforcing mode as /etc/selinux/config states, and loads the policy of the
-// newest version that the kernel reads.
+// loadPolicy sets enforcing mode as /etc/selinux/config states, and loads the policy of the newest version that
+// the kernel reads.
 func loadPolicy() bool {
 	const configurationPath = "/etc/selinux/config"
 	configuration, ok := readFile(configurationPath)
@@ -32,10 +32,6 @@ func loadPolicy() bool {
 	}
 	if values["SELINUXTYPE"] == "" || values["SELINUX"] != "enforcing" && values["SELINUX"] != "permissive" {
 		logLine(configurationPath + " must state SELINUXTYPE and an enforcing or permissive SELINUX.")
-		return false
-	}
-	if err := syscall.Mount("selinuxfs", selinuxfs, "selinuxfs", syscall.MS_NOSUID|syscall.MS_NOEXEC, ""); err != nil && !errors.Is(err, syscall.EBUSY) {
-		logLine("Mounting selinuxfs failed: " + err.Error())
 		return false
 	}
 	// Enforcing mode starts ahead of the load, so a policy that fails to load leaves nothing permitted. A kernel
@@ -309,7 +305,8 @@ var loadModule = func(path string) bool {
 }
 
 func linkUp(name string) bool {
-	socket, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_DGRAM|syscall.SOCK_CLOEXEC, 0)
+	// A routing netlink socket takes the interface ioctls, so the step makes netlink sockets alone.
+	socket, err := syscall.Socket(syscall.AF_NETLINK, syscall.SOCK_RAW|syscall.SOCK_CLOEXEC, syscall.NETLINK_ROUTE)
 	if err != nil {
 		logLine("socket: " + err.Error())
 		return false

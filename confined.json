@@ -1,17 +1,31 @@
 {
   "steps": [
     {
+      "mount": {
+        "source": "selinuxfs",
+        "target": "/sys/fs/selinux",
+        "filesystem": "selinuxfs",
+        "mount_flags": [
+          "nosuid",
+          "noexec"
+        ],
+        "mount_options": ""
+      }
+    },
+    {
       "run_command": [
         "/usr/libexec/vm-setup",
         "load-policy"
       ],
-      "capabilities": [
-        "CAP_SYS_ADMIN"
+      "disabled_defaults": [
+        "protected_paths"
       ],
-      "read_paths": "any",
-      "write_paths": "any",
-      "execute_paths": "any",
-      "connect_unix_paths": "any"
+      "read_paths": [
+        "/etc/selinux"
+      ],
+      "write_paths": [
+        "/sys/fs/selinux"
+      ]
     },
     {
       "execute_again": true
@@ -114,9 +128,8 @@
         "CAP_NET_ADMIN"
       ],
       "allowed_sockets": [
-        "udp4"
+        "netlink:route"
       ],
-      "destinations": "any",
       "allowed_ioctls": [
         35091,
         35092
@@ -273,8 +286,10 @@
       "name": "dhcp-client",
       "selinux_context": "system_u:system_r:dhcp_client_t:s0",
       "memory_max": "256M",
-      "allowed_sockets": "any",
-      "destinations": "any",
+      "allowed_sockets": [
+        "netlink:route",
+        "packet:ipv4"
+      ],
       "allowed_ioctls": [
         35091,
         35092,
@@ -653,7 +668,11 @@
         35123,
         35142
       ],
-      "destinations": "any",
+      "destinations": [
+        "resolvers",
+        "tcp:public:443",
+        "udp:public:*"
+      ],
       "connect_udp_ports": "any",
       "bind_tcp_ports": [
         0
@@ -705,9 +724,134 @@
     {
       "name": "tailscale-up",
       "memory_max": "256M",
-      "allowed_system_calls": "any",
-      "allowed_ioctls": "any",
-      "destinations": "any",
+      "allowed_system_calls": [
+        "bind",
+        "brk",
+        "capget",
+        "chdir",
+        "clock_gettime",
+        "clone",
+        "close",
+        "connect",
+        "copy_file_range",
+        "dup",
+        "dup3",
+        "epoll_create1",
+        "epoll_ctl",
+        "epoll_pwait",
+        "eventfd2",
+        "exit",
+        "faccessat",
+        "faccessat2",
+        "fchdir",
+        "fchmod",
+        "fchmodat",
+        "fchmodat2",
+        "fchown",
+        "fchownat",
+        "fcntl",
+        "fstat",
+        "fsync",
+        "ftruncate",
+        "futex",
+        "getcwd",
+        "getdents64",
+        "getegid",
+        "geteuid",
+        "getgid",
+        "getgroups",
+        "getpeername",
+        "getpid",
+        "getppid",
+        "getrandom",
+        "getrusage",
+        "getsid",
+        "getsockname",
+        "getsockopt",
+        "gettid",
+        "getuid",
+        "ioctl",
+        "kill",
+        "lseek",
+        "madvise",
+        "mincore",
+        "mkdirat",
+        "mmap",
+        "mprotect",
+        "mremap",
+        "munmap",
+        "nanosleep",
+        "newfstatat",
+        "openat",
+        "pidfd_open",
+        "pidfd_send_signal",
+        "pipe2",
+        "prctl",
+        "pread64",
+        "prlimit64",
+        "pwrite64",
+        "read",
+        "readlinkat",
+        "recvfrom",
+        "recvmmsg",
+        "recvmsg",
+        "renameat",
+        "rt_sigaction",
+        "rt_sigprocmask",
+        "rt_sigreturn",
+        "sched_getaffinity",
+        "sched_yield",
+        "sendfile",
+        "sendmmsg",
+        "sendmsg",
+        "sendto",
+        "setitimer",
+        "setsockopt",
+        "shutdown",
+        "sigaltstack",
+        "socket",
+        "splice",
+        "symlinkat",
+        "tgkill",
+        "timer_create",
+        "timer_delete",
+        "timer_settime",
+        "uname",
+        "unlinkat",
+        "wait4",
+        "waitid",
+        "writev"
+      ],
+      "allowed_arguments": {
+        "clone": [
+          {
+            "flags": [
+              "CLONE_VM",
+              "CLONE_FS",
+              "CLONE_FILES",
+              "CLONE_SIGHAND",
+              "CLONE_THREAD",
+              "CLONE_SYSVSEM"
+            ]
+          },
+          {
+            "flags": [
+              "CLONE_VM",
+              "CLONE_PIDFD",
+              "CLONE_VFORK",
+              "SIGCHLD"
+            ]
+          }
+        ],
+        "mmap": [
+          {
+            "prot": [
+              "PROT_READ",
+              "PROT_WRITE"
+            ]
+          }
+        ]
+      },
       "command": [
         "/usr/libexec/tailscale-up"
       ],
@@ -727,23 +871,12 @@
       "connect_unix_paths": [
         "/run/tailscale"
       ],
-      "connect_tcp_ports": [
-        53,
-        80,
-        443
-      ],
+      "connect_tcp_ports": [],
       "bind_tcp_ports": [],
-      "connect_udp_ports": [
-        53
-      ],
-      "bind_udp_ports": [
-        0
-      ],
+      "connect_udp_ports": [],
+      "bind_udp_ports": [],
       "allowed_sockets": [
-        "unix",
-        "netlink:route",
-        "tcp4",
-        "udp4"
+        "unix"
       ]
     },
     {
