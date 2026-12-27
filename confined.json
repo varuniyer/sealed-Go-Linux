@@ -150,6 +150,32 @@
       }
     },
     {
+      "partition": {
+        "partition_table_name": "esp",
+        "target": "/run/erofs-verity-image/esp",
+        "filesystem": "vfat",
+        "mount_flags": [
+          "nosuid",
+          "nodev",
+          "noexec"
+        ],
+        "mount_options": "umask=077"
+      }
+    },
+    {
+      "mount": {
+        "source": "efivarfs",
+        "target": "/run/erofs-verity-image/efivars",
+        "filesystem": "efivarfs",
+        "mount_flags": [
+          "nosuid",
+          "nodev",
+          "noexec"
+        ],
+        "mount_options": ""
+      }
+    },
+    {
       "run_command": [
         "/usr/libexec/vm-setup",
         "var-directories"
@@ -296,7 +322,6 @@
       "wait": true,
       "every_seconds": 3600,
       "capabilities": [
-        "CAP_SYS_ADMIN",
         "CAP_SYS_BOOT"
       ],
       "private_network_namespace": {},
@@ -306,6 +331,21 @@
       "bind_udp_ports": [],
       "allowed_sockets": [
         "unix"
+      ],
+      "read_paths": [
+        "/etc/erofs-verity-image",
+        "/proc/cmdline",
+        "/sys",
+        "/dev/erofs-verity-image/disk"
+      ],
+      "write_paths": [
+        "/dev/erofs-verity-image/root-a",
+        "/dev/erofs-verity-image/root-b",
+        "/run/erofs-verity-image/esp",
+        "/run/erofs-verity-image/efivars"
+      ],
+      "connect_unix_paths": [
+        "/run/release-fetcher"
       ]
     },
     {

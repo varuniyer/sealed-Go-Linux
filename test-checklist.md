@@ -37,6 +37,7 @@ Each item names a claim of AGENTS.md and the run or check that settles it.
 ## The first deployment of the sealed image
 
 - Each service's `memory_max` in `confined.json` and `settings.json` leaves it enough memory. A deployed VM under mail, DAV, and GoLogDB load, through an update, must show no service ended for memory, and each cgroup's `memory.peak` would settle its value.
+- The update check must install a release on the VM's NVMe disk through the /dev/erofs-verity-image links that unlock-var makes. Its run so far used a virtio disk in a QEMU guest, with a stand-in for unlock-var (2026-12-26).
 - A release whose later services fail still installs the next one. A VM running a release whose boot configuration fails must install a newer release from the bucket.
 - Secure Boot is on. The image booted on EC2 from an AMI whose UEFI variables hold a test certificate, and its console omits the Secure Boot state. The first boot must show the firmware's state.
 
