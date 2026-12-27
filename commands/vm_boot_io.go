@@ -62,10 +62,6 @@ var fileHoldsBytes = func(path string) bool {
 	return err == nil && info.Size() > 0
 }
 
-var createDirectoryTree = func(path string) bool {
-	return os.MkdirAll(path, 0o777) == nil
-}
-
 // installSecretFile replaces path with a new file of mode 0400 that holds contents and belongs to the
 // user and group numbered owner.
 var installSecretFile = func(path string, contents string, owner int) bool {

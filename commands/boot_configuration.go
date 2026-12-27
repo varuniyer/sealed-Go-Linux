@@ -185,12 +185,6 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 		}
 	}
 
-	for _, directory := range []string{"/run/david", "/run/solomail", "/run/gologdb"} {
-		if !createDirectoryTree(directory) {
-			logLine("Making " + directory + " failed.")
-			return false
-		}
-	}
 	// giveSecret copies the secret of the secret store to destination, which only owner reads.
 	giveSecret := func(secret string, owner int, destination string) bool {
 		contents, ok := readFile(stateDirectory + "/" + secret)

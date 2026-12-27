@@ -56,11 +56,11 @@ func TailscaleUp() bool {
 		logLine("The node's status holds no MagicDNS suffix.")
 		return false
 	}
-	for !runCommand(tailscale("cert", "--cert-file=/run/gologdb/certificate.pem", "--key-file=/run/gologdb/key.pem", "gologdb."+suffix)) {
+	for !runCommand(tailscale("cert", "--cert-file=/run/gologdb-certificate/certificate.pem", "--key-file=/run/gologdb-certificate/key.pem", "gologdb."+suffix)) {
 		pause(time.Minute)
 	}
-	if !changeOwner("/run/gologdb/key.pem", gologdbUser) {
-		logLine("Giving /run/gologdb/key.pem to gologdb failed.")
+	if !changeOwner("/run/gologdb-certificate/key.pem", gologdbUser) {
+		logLine("Giving /run/gologdb-certificate/key.pem to gologdb failed.")
 		return false
 	}
 	return true

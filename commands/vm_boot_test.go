@@ -28,11 +28,11 @@ func installFakeBoot(t *testing.T) *fakeBoot {
 	t.Helper()
 	m := &fakeBoot{fakeMachine: installFakeMachine(t), failing: map[string]int{}, outputs: map[string]string{}, secrets: map[string]int{}, owners: map[string]int{}, links: map[string]string{}}
 	savedNow, savedPause, savedRun, savedOutput := now, pause, runCommand, commandOutput
-	savedExists, savedHolds, savedMake, savedInstall := fileExists, fileHoldsBytes, createDirectoryTree, installSecretFile
+	savedExists, savedHolds, savedInstall := fileExists, fileHoldsBytes, installSecretFile
 	savedOwner, savedSymlink, savedSync, savedSend := changeOwner, symlink, syncDirectory, httpSend
 	t.Cleanup(func() {
 		now, pause, runCommand, commandOutput = savedNow, savedPause, savedRun, savedOutput
-		fileExists, fileHoldsBytes, createDirectoryTree, installSecretFile = savedExists, savedHolds, savedMake, savedInstall
+		fileExists, fileHoldsBytes, installSecretFile = savedExists, savedHolds, savedInstall
 		changeOwner, symlink, syncDirectory, httpSend = savedOwner, savedSymlink, savedSync, savedSend
 	})
 	now = func() time.Time { return m.clock }
@@ -55,7 +55,6 @@ func installFakeBoot(t *testing.T) *fakeBoot {
 	}
 	fileExists = func(path string) bool { _, ok := m.files[path]; return ok }
 	fileHoldsBytes = func(path string) bool { return m.files[path] != "" }
-	createDirectoryTree = func(string) bool { return true }
 	installSecretFile = func(path string, contents string, owner int) bool {
 		m.files[path], m.secrets[path] = contents, owner
 		return true
@@ -186,7 +185,7 @@ func TestTailscaleUp(t *testing.T) {
 			up += " --auth-key=file:" + tailscaleAuthKey
 		}
 		status := cli + "status --json --peers=false"
-		cert := cli + "cert --cert-file=/run/gologdb/certificate.pem --key-file=/run/gologdb/key.pem gologdb.tail1.ts.net"
+		cert := cli + "cert --cert-file=/run/gologdb-certificate/certificate.pem --key-file=/run/gologdb-certificate/key.pem gologdb.tail1.ts.net"
 		want := []string{status, status, up, status, up,
 			cli + "serve --service=svc:david --https=443 unix:/run/tailnet-backends/david",
 			cli + "serve --service=svc:solomail --tls-terminated-tcp=465 unix:/run/tailnet-backends/submission",
@@ -194,7 +193,7 @@ func TestTailscaleUp(t *testing.T) {
 			cli + "serve --service=svc:solomail --https=443 unix:/run/tailnet-backends/reports",
 			cli + "serve --service=svc:gologdb --tcp=7001 unix:/run/tailnet-backends/gologdb",
 			status, cert, cert, cert}
-		if !slices.Equal(m.commands, want) || m.owners["/run/gologdb/key.pem"] != 2004 || m.clock.Sub(time.Time{}) != 2*5*time.Second+2*time.Minute {
+		if !slices.Equal(m.commands, want) || m.owners["/run/gologdb-certificate/key.pem"] != 2004 || m.clock.Sub(time.Time{}) != 2*5*time.Second+2*time.Minute {
 			t.Errorf("state %s: commands %q, owners %v, waited %v", c.state, m.commands, m.owners, m.clock.Sub(time.Time{}))
 		}
 	}

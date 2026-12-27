@@ -442,9 +442,9 @@
         "-listen",
         "fd/3",
         "-certificate",
-        "/run/gologdb/certificate.pem",
+        "/run/gologdb-certificate/certificate.pem",
         "-key",
-        "/run/gologdb/key.pem",
+        "/run/gologdb-certificate/key.pem",
         "-request-semaphore-bytes",
         "${GOLOGDB_REQUEST_SEMAPHORE_BYTES}",
         "-reply-semaphore-bytes",
@@ -476,7 +476,8 @@
       ],
       "private_network_namespace": {},
       "read_paths": [
-        "/run/gologdb"
+        "/run/gologdb",
+        "/run/gologdb-certificate"
       ],
       "write_paths": [
         "/var/lib/gologdb"
