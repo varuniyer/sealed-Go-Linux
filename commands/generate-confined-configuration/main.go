@@ -20,7 +20,7 @@ const (
 func generate() (err error) {
 	environment := execute.GoEnvironment()
 	build := exec.Command(execute.GoDirectory+"/go", "-C", sources+"/project-sources/confined/generator", "build", "-o", generatorDirectory+"/",
-		"./go-system-calls", "./allowed-system-calls", "./go-accesses", "./generate-configuration")
+		"./go-system-calls", "./allowed-system-calls", "./generate-configuration")
 	build.Env = environment
 	if err := execute.Run(build); err != nil {
 		return err

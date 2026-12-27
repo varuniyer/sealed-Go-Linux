@@ -36,8 +36,11 @@ Each item names a claim of AGENTS.md and the run or check that settles it.
 
 ## The first deployment of the sealed image
 
+- Every service runs under its path lists. The first boot must show a DHCP lease in the console, so dhcp-client wrote /etc/resolv.conf under its SELinux label. It must show PHC-clock-sync's synchronized line, so its user opened the ENA clock that link-phc gave it, and the update check's line, so it read the mounted ESP and efivarfs. The tailnet must show the three Tailscale Services with gologdb's certificate.
 - Each service's `memory_max` in `confined.json` and `settings.json` leaves it enough memory. A deployed VM under mail, DAV, and GoLogDB load, through an update, must show no service ended for memory, and each cgroup's `memory.peak` would settle its value.
 - Each boot step runs with only what `confined.json` lists for it. On the NitroTPM and under the SELinux reference policy in enforcing mode, the first boot and a second one must each pass every step, `unlock-var` included, and reach the services.
+- Each service runs deny by default. The first boot must show no "Operation not permitted" line from a service. Caddy and SoloMail must each get a certificate, so their `destinations` hold the resolvers and the CA's, deSEC's, and SES's addresses, and SoloMail must send and receive a mail. The init attaches the destination programs in `init_t`, and PID 1 answers SoloMail's `listen` of 127.0.0.1:8480 through `pidfd_getfd`, both under the SELinux policy.
+- Each stage's command runs with the path lists `/`, under which Landlock refuses every `ioctl` on a device file, so it cannot open a pseudo-terminal. The go-release stage alone has run so, on an EC2 instance (2026-12-26). The first build must pass every stage.
 - The update check must install a release on the VM's NVMe disk through the /dev/erofs-verity-image links that unlock-var makes. Its run so far used a virtio disk in a QEMU guest, with a stand-in for unlock-var (2026-12-26).
 - A release whose later services fail still installs the next one. A VM running a release whose boot configuration fails must install a newer release from the bucket.
 - Secure Boot is on. The image booted on EC2 from an AMI whose UEFI variables hold a test certificate, and its console omits the Secure Boot state. The first boot must show the firmware's state.

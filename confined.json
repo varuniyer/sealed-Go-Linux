@@ -272,6 +272,13 @@
     {
       "name": "dhcp-client",
       "memory_max": "256M",
+      "allowed_sockets": "any",
+      "destinations": "any",
+      "allowed_ioctls": [
+        35091,
+        35092,
+        35106
+      ],
       "generate": {
         "main_package_directory": "project-sources/confined/init/dhcp-client",
         "settings": [
@@ -293,7 +300,10 @@
       "connect_tcp_ports": [],
       "bind_tcp_ports": [],
       "connect_udp_ports": [],
-      "bind_udp_ports": []
+      "bind_udp_ports": [],
+      "write_paths": [
+        "/etc/resolv.conf"
+      ]
     },
     {
       "name": "network",
@@ -315,11 +325,19 @@
       "bind_tcp_ports": [],
       "connect_udp_ports": [],
       "bind_udp_ports": [],
-      "allowed_sockets": []
+      "allowed_sockets": [],
+      "read_paths": [
+        "/proc"
+      ]
     },
     {
       "name": "release-fetcher",
       "memory_max": "256M",
+      "destinations": [
+        "resolvers",
+        "tcp:public:443",
+        "tcp:169.254.169.254:80"
+      ],
       "generate": {
         "main_package_directory": "project-sources/erofs-verity-image",
         "settings": [
@@ -404,6 +422,7 @@
     {
       "name": "boot-configuration",
       "memory_max": "256M",
+      "destinations": "any",
       "generate": {
         "main_package_directory": "commands/boot-configuration",
         "settings": [
@@ -436,14 +455,29 @@
       ],
       "allowed_sockets": [
         "unix",
-        "netlink",
+        "netlink:route",
         "tcp4",
         "udp4"
+      ],
+      "read_paths": [
+        "/etc"
+      ],
+      "write_paths": [
+        "/var/lib/boot-configuration",
+        "/run/boot-configuration",
+        "/run/caddy",
+        "/run/tailscaled-environment",
+        "/run/david",
+        "/run/solomail",
+        "/run/gologdb"
       ]
     },
     {
       "name": "phc-clock-sync",
       "memory_max": "256M",
+      "allowed_ioctls": [
+        3300932873
+      ],
       "generate": {
         "main_package_directory": "project-sources/phc-clock-sync",
         "settings": [
@@ -461,6 +495,7 @@
       "devices": [
         "/dev/ptp_ena"
       ],
+      "read_paths": [],
       "restart": true,
       "connect_tcp_ports": [],
       "bind_tcp_ports": [],
@@ -472,6 +507,21 @@
     {
       "name": "tailscaled",
       "memory_max": "512M",
+      "allowed_system_calls": "any",
+      "allowed_ioctls": "any",
+      "destinations": "any",
+      "connect_udp_ports": "any",
+      "bind_tcp_ports": [
+        0
+      ],
+      "allowed_sockets": [
+        "unix",
+        "netlink:route",
+        "tcp4",
+        "tcp6",
+        "udp4",
+        "udp6"
+      ],
       "environment": [
         "TS_NO_LOGS_NO_SUPPORT=true",
         "TS_DEBUG_ENV_FILE=/run/tailscaled-environment/environment"
@@ -493,16 +543,45 @@
       "bind_udp_ports": [
         0,
         41641
+      ],
+      "read_paths": [
+        "/etc",
+        "/proc",
+        "/sys",
+        "/run/tailscaled-environment"
+      ],
+      "write_paths": [
+        "/var/lib/tailscale",
+        "/run/tailscale"
+      ],
+      "connect_unix_paths": [
+        "/run/tailnet-backends"
       ]
     },
     {
       "name": "tailscale-up",
       "memory_max": "256M",
+      "allowed_system_calls": "any",
+      "allowed_ioctls": "any",
+      "destinations": "any",
       "command": [
         "/usr/libexec/tailscale-up"
       ],
       "capabilities": [
         "CAP_CHOWN"
+      ],
+      "read_paths": [
+        "/dev/null",
+        "/run/boot-configuration"
+      ],
+      "write_paths": [
+        "/run/gologdb-certificate"
+      ],
+      "execute_paths": [
+        "/usr/bin/tailscale"
+      ],
+      "connect_unix_paths": [
+        "/run/tailscale"
       ],
       "connect_tcp_ports": [
         53,
@@ -518,7 +597,7 @@
       ],
       "allowed_sockets": [
         "unix",
-        "netlink",
+        "netlink:route",
         "tcp4",
         "udp4"
       ]
@@ -660,6 +739,13 @@
     {
       "name": "solomail",
       "memory_max": "${SOLOMAIL_MEMORY_MAX}",
+      "destinations": [
+        "resolvers",
+        "udp:public:53",
+        "tcp:public:53",
+        "tcp:public:443",
+        "tcp:public:465"
+      ],
       "command": [
         "/usr/libexec/solomail",
         "-data-directory",
@@ -727,7 +813,9 @@
       ],
       "read_paths": [
         "/etc",
-        "/run/solomail",
+        "/run/solomail"
+      ],
+      "connect_unix_paths": [
         "/run/report-deliveries"
       ],
       "write_paths": [
@@ -737,6 +825,11 @@
     {
       "name": "caddy",
       "memory_max": "512M",
+      "destinations": [
+        "resolvers",
+        "tcp:public:443",
+        "tcp:loopback:8480"
+      ],
       "generate": {
         "system_call_list_file": "caddy-binary/caddy-system-calls.list",
         "settings": [
