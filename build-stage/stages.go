@@ -129,7 +129,7 @@ var tailscaleRelease = declare(&stage{name: "tailscale-release", steps: func(r *
 	r.run("fetch-tailscale-release")
 }})
 
-var siteCompile = declare(&stage{name: "site-compile", steps: func(r *stageRoot) {
+var _ = declare(&stage{name: "site-compile", steps: func(r *stageRoot) {
 	r.from(goRelease)
 	r.run("dnf", "install", "-y", "--setopt=install_weak_deps=False", "xz")
 	r.copyFrom(commandsCompile, "/usr/local/bin/", "/usr/local/bin/build-site")
@@ -140,10 +140,6 @@ var siteCompile = declare(&stage{name: "site-compile", steps: func(r *stageRoot)
 	r.run("go", "install", "github.com/gohugoio/hugo@latest")
 	r.changeDirectory("/website")
 	r.run("build-site", "/signing-keys/texlive.asc", "/site")
-}})
-
-var _ = declare(&stage{name: "site", steps: func(r *stageRoot) {
-	r.copyFrom(siteCompile, "/", "/site/")
 }})
 
 var _ = declare(&stage{name: "caddy-compile", argumentNames: []string{"caddy_tag"}, steps: func(r *stageRoot) {

@@ -178,7 +178,7 @@ func (b *build) buildAndPublish() error {
 		return err
 	}
 	// The rootfs stage takes the site from the build context.
-	if err := stage("-output", "/:site", "site"); err != nil {
+	if err := stage("-output", "/site:site", "site-compile"); err != nil {
 		return err
 	}
 	// The website's tools are listed for the release notes, apart from the files that the image serves.
