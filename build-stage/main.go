@@ -284,17 +284,23 @@ func (r *stageRoot) run(command ...string) {
 			"memory_max":        "max",
 			"disabled_defaults": []string{"executable_mapping_block"}}
 		// confined denies a service what it leaves out, and a stage's tools differ, so the step takes each system
-		// call of the default filter, port, socket, ioctl, destination, and path of its image.
-		for _, name := range []string{"allowed_system_calls", "connect_tcp_ports", "bind_tcp_ports", "connect_udp_ports",
-			"bind_udp_ports", "allowed_sockets", "allowed_ioctls", "destinations"} {
+		// call of the default filter, ioctl, destination, and path of its image.
+		for _, name := range []string{"allowed_system_calls", "allowed_ioctls", "destinations"} {
 			service[name] = "any"
 		}
+		service["allowed_sockets"] = []string{"unix", "netlink", "tcp4", "tcp6", "udp4", "udp6"}
+		// Port 0 lets a test listen and send on a port of the kernel's choice.
+		service["bind_tcp_ports"], service["bind_udp_ports"] = []int{0}, []int{0}
 		for _, name := range []string{"read_paths", "write_paths", "execute_paths"} {
 			service[name] = []string{"/"}
 		}
 		if r.disconnected {
 			service["private_network_namespace"] = struct{}{}
+			// A test connects to the port that its loopback listener was given.
+			service["connect_tcp_ports"], service["connect_udp_ports"] = "any", "any"
 		} else {
+			// Downloads take DNS and the web ports. The caller limits the addresses (see commands/buildstage).
+			service["connect_tcp_ports"], service["connect_udp_ports"] = []int{53, 80, 443}, []int{53}
 			binds = append(binds, bind{Source: "/etc/resolv.conf", Target: "/etc/resolv.conf"})
 		}
 		binds = append(binds, r.binds...)

@@ -39,6 +39,7 @@ var toolchainCompile = declare(&stage{name: "toolchain-compile", steps: func(r *
 	r.copy("/commands/", "commands/")
 	r.changeDirectory("/commands")
 	r.setEnvironment(goEnvironment...)
+	r.disconnected = true
 	r.run("go", "build", "-trimpath", "-o", "/usr/local/bin/", "./build-toolchain")
 }})
 
@@ -80,6 +81,7 @@ var sourceBuilder = declare(&stage{name: sourceBuilderName, argumentNames: []str
 		r.binds = append(r.binds, bind{Source: filepath.Join(rootfsDirectory(directory), "/toolchain/sources"), Target: "/toolchain/sources"})
 		return err
 	})
+	r.disconnected = true
 	r.run("build-toolchain", "native", "/toolchain/sources", "/toolchain/work")
 }})
 
@@ -93,6 +95,8 @@ var commandsCompile = declare(&stage{name: "commands-compile", steps: func(r *st
 	r.changeDirectory("/commands")
 	r.setEnvironment(goEnvironment...)
 	r.run("go", "get", "golang.org/x/crypto@latest")
+	r.run("go", "mod", "download")
+	r.disconnected = true
 	r.run("go", "vet", "./...")
 	r.run("go", "test", "./...")
 	r.run("go", "build", "-trimpath", "-o", "/usr/local/bin/", "./build-kernel", "./build-site", "./compile-caddy",
@@ -114,6 +118,7 @@ var _ = declare(&stage{name: "projects-compile", argumentNames: []string{"projec
 	sources := "project-sources/" + project + "/"
 	r.copy("/"+sources, sources)
 	r.copyFrom(commandsCompile, "/usr/local/bin/", "/usr/local/bin/compile-projects")
+	r.disconnected = true
 	r.run("compile-projects")
 }})
 
@@ -177,6 +182,8 @@ var vmResourcesCompile = declare(&stage{name: "vm-resources-compile", steps: fun
 	r.copy("/opt/app-root/src/", "settings.json", "infrastructure.yaml")
 	r.changeDirectory("/opt/app-root/src/vm-resource-commands")
 	r.setEnvironment("GOPATH=/tmp/go", cgoDisabled, "HOME=/tmp")
+	r.run("go", "mod", "download")
+	r.disconnected = true
 	r.run("go", "vet", "./...")
 	r.run("go", "test", "./...")
 }})
@@ -187,6 +194,7 @@ var selinuxPolicy = declare(&stage{name: "selinux-policy", argumentNames: []stri
 	r.copy("/selinux/", "selinux/")
 	r.copy("/signing-keys/", "signing-keys/selinux.asc", "signing-keys/refpolicy.asc")
 	r.run("compile-selinux-policy")
+	r.disconnected = true
 	r.copyFrom(goRelease, "/go", "/go")
 	r.copy("/commands/", "commands/")
 	r.copy("/etc/selinux/config", "etc/selinux/config")
@@ -200,6 +208,7 @@ var selinuxPolicy = declare(&stage{name: "selinux-policy", argumentNames: []stri
 var imageData = declare(&stage{name: "image-data", steps: func(r *stageRoot) {
 	r.from(sourceBuilder)
 	r.copyFrom(commandsCompile, "/usr/local/bin/", "/usr/local/bin/make-image-data")
+	r.disconnected = true
 	r.run("make-image-data")
 }})
 

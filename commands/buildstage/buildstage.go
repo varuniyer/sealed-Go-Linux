@@ -15,10 +15,10 @@ func CompileCommands(goCommand, confinedSources string) [][]string {
 	}
 }
 
-// CommandLine runs build-stage in a transient scope with a delegated cgroup of its own. A stage's command shares the
-// instance's network, so the scope denies IMDS, whose credentials sign releases. A scope's command inherits the
-// caller's standard streams, which SELinux denies PID 1 when a service of the instance's user data holds them.
+// CommandLine runs build-stage in a transient scope with a delegated cgroup of its own, which denies private and
+// link-local addresses, IMDS's among them, and admits the resolver on loopback. A scope takes the caller's standard
+// streams, which SELinux denies PID 1 when a service of the instance's user data holds them.
 func CommandLine(arguments ...string) []string {
 	return append([]string{"systemd-run", "--quiet", "--collect", "--scope", "-p", "Delegate=yes",
-		"-p", "IPAddressDeny=169.254.169.254 fd00:ec2::254", program, "-work", StagesDirectory}, arguments...)
+		"-p", "IPAddressDeny=10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 fc00::/7 fe80::/10", program, "-work", StagesDirectory}, arguments...)
 }
