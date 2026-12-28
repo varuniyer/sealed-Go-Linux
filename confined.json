@@ -699,6 +699,10 @@
       ],
       "user_number": 2005,
       "group_number": 2005,
+      "disk_max": "256M",
+      "owned_directories": [
+        "/var/lib/tailscale"
+      ],
       "connect_tcp_ports": [
         53,
         443
