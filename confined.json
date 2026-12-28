@@ -889,7 +889,7 @@
         "/var/lib/diskey",
         "-admin-password-hash",
         "/run/diskey/admin-password-hash",
-        "-replication-password-hash",
+        "-backup-password-hash",
         "/run/diskey/admin-password-hash",
         "-listen",
         "fd/3",

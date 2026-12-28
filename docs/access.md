@@ -44,4 +44,4 @@ with diskey.Client(name, 7001, "admin", getpass.getpass("Administrative password
 ```
 The project then connects with its own name and password. A machine that runs a job reaches Diskey by joining the tailnet, and the tailnet's access rules can limit it to `svc:diskey`.
 
-`diskey backup -replica-of` backs the store up from a machine on the tailnet, as the [Diskey documentation](https://github.com/varuniyer/diskey/blob/main/docs/backup.md#network-backup) describes. It logs in as `replication`, whose password is the administrative password.
+`diskey backup -from` backs the store up from a machine on the tailnet, as the [Diskey documentation](https://github.com/varuniyer/diskey/blob/main/docs/backup.md#network-backup) describes. It logs in as `backup`, whose password is the administrative password.
