@@ -43,24 +43,24 @@ func TailscaleUp() bool {
 		{"--service=svc:solomail", "--tls-terminated-tcp=465", backends + "/submission"},
 		{"--service=svc:solomail", "--tls-terminated-tcp=993", backends + "/imap"},
 		{"--service=svc:solomail", "--https=443", backends + "/reports"},
-		{"--service=svc:gologdb", "--tcp=7001", backends + "/gologdb"},
+		{"--service=svc:diskey", "--tcp=7001", backends + "/diskey"},
 	} {
 		if !runCommand(tailscale(append([]string{"serve"}, serve...)...)) {
 			return false
 		}
 	}
-	// gologdb ends its own TLS under a certificate that the node gets once the tailnet approves it as
-	// the Service's host. gologdb reads both files at its start and restarts until they exist.
+	// diskey ends its own TLS under a certificate that the node gets once the tailnet approves it as
+	// the Service's host. diskey reads both files at its start and restarts until they exist.
 	suffix, found, ok := tailscaleStatus("MagicDNSSuffix")
 	if !ok || !found || suffix == "" {
 		logLine("The node's status holds no MagicDNS suffix.")
 		return false
 	}
-	for !runCommand(tailscale("cert", "--cert-file=/run/gologdb-certificate/certificate.pem", "--key-file=/run/gologdb-certificate/key.pem", "gologdb."+suffix)) {
+	for !runCommand(tailscale("cert", "--cert-file=/run/diskey-certificate/certificate.pem", "--key-file=/run/diskey-certificate/key.pem", "diskey."+suffix)) {
 		pause(time.Minute)
 	}
-	if !changeOwner("/run/gologdb-certificate/key.pem", gologdbUser) {
-		logLine("Giving /run/gologdb-certificate/key.pem to gologdb failed.")
+	if !changeOwner("/run/diskey-certificate/key.pem", diskeyUser) {
+		logLine("Giving /run/diskey-certificate/key.pem to diskey failed.")
 		return false
 	}
 	return true

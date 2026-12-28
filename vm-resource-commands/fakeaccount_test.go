@@ -142,7 +142,7 @@ func newFakeAccount(t *testing.T) *fakeAccount {
 		keys:         map[string]*fakeKey{}, aliases: map[string]string{}, changeSets: map[string]*fakeChangeSet{},
 		objectPaths: map[string]bool{"sealed-go-linux-build-logs-" + fakeAccountID + "/" + deploymentSettings.BuildLog: true, "sealed-go-linux-build-rpms-" + fakeAccountID + "/openssl-4.0.3-1.fc46/0123.tar": true},
 		answers: map[string]string{
-			"gologdb administrative password":          "gologdb password",
+			"diskey administrative password":           "diskey password",
 			"Tailscale one-time auth key":              "tskey-auth-fake",
 			"Mail password for mailbox@example.org":    "mail password",
 			"deSEC token-management token":             desecfake.TokenManagementToken,

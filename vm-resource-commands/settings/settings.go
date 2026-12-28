@@ -30,14 +30,14 @@ type Settings struct {
 	ConfinedRepository                        string
 	DavidRepository                           string
 	SolomailRepository                        string
-	GologdbRepository                         string
+	DiskeyRepository                          string
 	PHCClockSyncRepository                    string
 	ErofsVerityImageRepository                string
 	SignedGoBuildRepository                   string
-	GologdbGOMEMLIMIT                         int
-	GologdbMemoryMax                          int
-	GologdbRequestSemaphoreBytes              int
-	GologdbReplySemaphoreBytes                int
+	DiskeyGOMEMLIMIT                          int
+	DiskeyMemoryMax                           int
+	DiskeyRequestSemaphoreBytes               int
+	DiskeyReplySemaphoreBytes                 int
 	SolomailGOMEMLIMIT                        int
 	SolomailMemoryMax                         int
 	SolomailLargeMessageCount                 int
@@ -65,7 +65,7 @@ type Settings struct {
 
 // CodeCommitRepositories returns the names of the CodeCommit repositories whose main each build clones.
 func (s Settings) CodeCommitRepositories() []string {
-	return []string{s.Repository, s.WebsiteRepository, s.ConfinedRepository, s.DavidRepository, s.SolomailRepository, s.GologdbRepository, s.PHCClockSyncRepository, s.ErofsVerityImageRepository, s.SignedGoBuildRepository}
+	return []string{s.Repository, s.WebsiteRepository, s.ConfinedRepository, s.DavidRepository, s.SolomailRepository, s.DiskeyRepository, s.PHCClockSyncRepository, s.ErofsVerityImageRepository, s.SignedGoBuildRepository}
 }
 
 // jsonType names the type of the JSON value that starts with c.
@@ -222,14 +222,14 @@ func Load(path string) (Settings, string) {
 			settings.MailAliasDomains, hasMailAliasDomains, failure = readList(content, at, key)
 		case "MTA_STS_MODE":
 			settings.MTASTSMode, failure = readText(content, at, key, settings.MTASTSMode)
-		case "GOLOGDB_GOMEMLIMIT":
-			settings.GologdbGOMEMLIMIT, failure = readInteger(content, at, key, settings.GologdbGOMEMLIMIT)
-		case "GOLOGDB_MEMORY_MAX":
-			settings.GologdbMemoryMax, failure = readInteger(content, at, key, settings.GologdbMemoryMax)
-		case "GOLOGDB_REQUEST_SEMAPHORE_BYTES":
-			settings.GologdbRequestSemaphoreBytes, failure = readInteger(content, at, key, settings.GologdbRequestSemaphoreBytes)
-		case "GOLOGDB_REPLY_SEMAPHORE_BYTES":
-			settings.GologdbReplySemaphoreBytes, failure = readInteger(content, at, key, settings.GologdbReplySemaphoreBytes)
+		case "DISKEY_GOMEMLIMIT":
+			settings.DiskeyGOMEMLIMIT, failure = readInteger(content, at, key, settings.DiskeyGOMEMLIMIT)
+		case "DISKEY_MEMORY_MAX":
+			settings.DiskeyMemoryMax, failure = readInteger(content, at, key, settings.DiskeyMemoryMax)
+		case "DISKEY_REQUEST_SEMAPHORE_BYTES":
+			settings.DiskeyRequestSemaphoreBytes, failure = readInteger(content, at, key, settings.DiskeyRequestSemaphoreBytes)
+		case "DISKEY_REPLY_SEMAPHORE_BYTES":
+			settings.DiskeyReplySemaphoreBytes, failure = readInteger(content, at, key, settings.DiskeyReplySemaphoreBytes)
 		case "SOLOMAIL_GOMEMLIMIT":
 			settings.SolomailGOMEMLIMIT, failure = readInteger(content, at, key, settings.SolomailGOMEMLIMIT)
 		case "SOLOMAIL_MEMORY_MAX":
@@ -246,8 +246,8 @@ func Load(path string) (Settings, string) {
 			settings.DavidRepository, failure = readText(content, at, key, settings.DavidRepository)
 		case "SOLOMAIL_REPOSITORY":
 			settings.SolomailRepository, failure = readText(content, at, key, settings.SolomailRepository)
-		case "GOLOGDB_REPOSITORY":
-			settings.GologdbRepository, failure = readText(content, at, key, settings.GologdbRepository)
+		case "DISKEY_REPOSITORY":
+			settings.DiskeyRepository, failure = readText(content, at, key, settings.DiskeyRepository)
 		case "PHC_CLOCK_SYNC_REPOSITORY":
 			settings.PHCClockSyncRepository, failure = readText(content, at, key, settings.PHCClockSyncRepository)
 		case "EROFS_VERITY_IMAGE_REPOSITORY":
@@ -323,10 +323,10 @@ func Load(path string) (Settings, string) {
 		listFailure("MAIL_ALIAS_DOMAINS", settings.MailAliasDomains, hasMailAliasDomains),
 		textFailure("MTA_STS_MODE", settings.MTASTSMode),
 		countFailure("MTA_STS_MAX_AGE", settings.MTASTSMaxAge),
-		countFailure("GOLOGDB_GOMEMLIMIT", settings.GologdbGOMEMLIMIT),
-		countFailure("GOLOGDB_MEMORY_MAX", settings.GologdbMemoryMax),
-		countFailure("GOLOGDB_REQUEST_SEMAPHORE_BYTES", settings.GologdbRequestSemaphoreBytes),
-		countFailure("GOLOGDB_REPLY_SEMAPHORE_BYTES", settings.GologdbReplySemaphoreBytes),
+		countFailure("DISKEY_GOMEMLIMIT", settings.DiskeyGOMEMLIMIT),
+		countFailure("DISKEY_MEMORY_MAX", settings.DiskeyMemoryMax),
+		countFailure("DISKEY_REQUEST_SEMAPHORE_BYTES", settings.DiskeyRequestSemaphoreBytes),
+		countFailure("DISKEY_REPLY_SEMAPHORE_BYTES", settings.DiskeyReplySemaphoreBytes),
 		countFailure("SOLOMAIL_GOMEMLIMIT", settings.SolomailGOMEMLIMIT),
 		countFailure("SOLOMAIL_MEMORY_MAX", settings.SolomailMemoryMax),
 		countFailure("SOLOMAIL_LARGE_MESSAGE_COUNT", settings.SolomailLargeMessageCount),
@@ -334,7 +334,7 @@ func Load(path string) (Settings, string) {
 		textFailure("CONFINED_REPOSITORY", settings.ConfinedRepository),
 		textFailure("DAVID_REPOSITORY", settings.DavidRepository),
 		textFailure("SOLOMAIL_REPOSITORY", settings.SolomailRepository),
-		textFailure("GOLOGDB_REPOSITORY", settings.GologdbRepository),
+		textFailure("DISKEY_REPOSITORY", settings.DiskeyRepository),
 		textFailure("PHC_CLOCK_SYNC_REPOSITORY", settings.PHCClockSyncRepository),
 		textFailure("EROFS_VERITY_IMAGE_REPOSITORY", settings.ErofsVerityImageRepository),
 		textFailure("SIGNED_GO_BUILD_REPOSITORY", settings.SignedGoBuildRepository),

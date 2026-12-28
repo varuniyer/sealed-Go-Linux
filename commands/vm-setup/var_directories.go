@@ -55,8 +55,8 @@ func makeVarDirectories() error {
 		// boot-configuration and tailscale-up fill them.
 		{"/run/david", 0o755, -1, -1},
 		{"/run/solomail", 0o755, -1, -1},
-		{"/run/gologdb", 0o755, -1, -1},
-		{"/run/gologdb-certificate", 0o755, -1, -1},
+		{"/run/diskey", 0o755, -1, -1},
+		{"/run/diskey-certificate", 0o755, -1, -1},
 		// tailscaled owns its state and its socket's directory, which the root scripts that connect to the
 		// socket can enter. Its group alone enters the directory of the sockets that confined makes for the servers.
 		{"/run/tailscale", 0o755, tailscaleID, tailscaleID},

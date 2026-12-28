@@ -36,19 +36,19 @@ func TestProvisionCreatesTheDeployment(t *testing.T) {
 	if err := json.Unmarshal([]byte(values["pending-secrets"]), &secrets); err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"boot-request", "david-password-hash", "desec-token", "dkim-key", "gologdb-admin-password-hash", "mail-password-hash", "relay-password", "tailscale-auth-key"}; !slices.Equal(slices.Sorted(maps.Keys(secrets)), want) {
+	if want := []string{"boot-request", "david-password-hash", "desec-token", "diskey-admin-password-hash", "dkim-key", "mail-password-hash", "relay-password", "tailscale-auth-key"}; !slices.Equal(slices.Sorted(maps.Keys(secrets)), want) {
 		t.Errorf("pending secrets %v, want %v", slices.Sorted(maps.Keys(secrets)), want)
 	}
 	if pendingIndex := slices.Index(order, "pending-secrets"); pendingIndex != 0 {
 		t.Errorf("pending-secrets is written at %d, after another parameter", pendingIndex)
 	}
-	for key, password := range map[string]string{"mail-password-hash": "mail password", "david-password-hash": "mail password", "gologdb-admin-password-hash": "gologdb password"} {
+	for key, password := range map[string]string{"mail-password-hash": "mail password", "david-password-hash": "mail password", "diskey-admin-password-hash": "diskey password"} {
 		if !hashMatches(t, secrets, key, password) {
 			t.Errorf("%s does not match its password", key)
 		}
 	}
 	if !strings.HasPrefix(secrets["mail-password-hash"], "$pbkdf2-sha256$i=600000$") || !strings.HasPrefix(secrets["david-password-hash"], "pbkdf2-sha256$600000$") ||
-		!strings.HasPrefix(secrets["gologdb-admin-password-hash"], "pbkdf2-sha256$600000$") || secrets["tailscale-auth-key"] != "tskey-auth-fake" {
+		!strings.HasPrefix(secrets["diskey-admin-password-hash"], "pbkdf2-sha256$600000$") || secrets["tailscale-auth-key"] != "tskey-auth-fake" {
 		t.Errorf("the hashes' forms or the auth key differ: %v", secrets)
 	}
 	if secrets["relay-password"] != certificates.SESSMTPPassword("secret-of-AKIAFAKEKEY000000001", "us-east-2") || values["relay-username"] != "AKIAFAKEKEY000000001" ||

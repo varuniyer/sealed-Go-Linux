@@ -1,6 +1,6 @@
 # Reprovisioning
 
-`./vm-resources deprovision` removes what `provision` made, and `provision` creates a new VM only after it. It terminates the VM, which deletes its EBS boot volume, and with it everything under `/var`: GoLogDB's data, mail, calendars, contacts, files, Caddy's and SoloMail's certificates, and the VM's Tailscale state. Copy off anything you need first.
+`./vm-resources deprovision` removes what `provision` made, and `provision` creates a new VM only after it. It terminates the VM, which deletes its EBS boot volume, and with it everything under `/var`: Diskey's data, mail, calendars, contacts, files, Caddy's and SoloMail's certificates, and the VM's Tailscale state. Copy off anything you need first.
 
 It also stops every build and publisher run, deletes the VM AMI and a release test's candidate AMI with their snapshots, the snapshots and detached volumes that a stopped downgrade test left, the build log, the built kernel trees and compiled Go programs, the published releases, the builder image, the stack, the IAM user `sealed-go-linux-ses-smtp`, and every parameter `provision` set, and schedules each signing key's deletion after KMS's 7-day minimum. It deletes the `solomail` deSEC token, the TLSA record, and the DNS records `provision` set, except the MX records and `mail.<DOMAIN>`'s A record, so senders keep retrying mail sent before the new VM runs. It keeps the `sealed-go-linux-ip` address, this repository's, the website's, the six projects', and signed-go-build's CodeCommit repositories, and the SES identity with its records.
 

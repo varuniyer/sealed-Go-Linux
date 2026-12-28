@@ -30,7 +30,7 @@ The seal closes each of these gaps: the firmware's keys, the initramfs, the root
 
 ### Services in pure Go
 
-The `confined` init and the `david`, `solomail`, and `gologdb` servers are my own projects. Each compiles with module downloads off, so each of their binaries holds its own code and Go's standard library alone (see [Project Sources](architecture.md)). The code that runs as PID 1 and the code that parses calendar, mail, and database requests therefore come from me and from the Go project, under one signed Go release. Caddy and Tailscale, which serve the public web and carry the private network, are third-party programs.
+The `confined` init and the `david`, `solomail`, and `diskey` servers are my own projects. Each compiles with module downloads off, so each of their binaries holds its own code and Go's standard library alone (see [Project Sources](architecture.md)). The code that runs as PID 1 and the code that parses calendar, mail, and database requests therefore come from me and from the Go project, under one signed Go release. Caddy and Tailscale, which serve the public web and carry the private network, are third-party programs.
 
 ### Operation without a login
 

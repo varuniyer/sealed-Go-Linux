@@ -1,6 +1,6 @@
 # Deployment & Configuration
 
-Under `/sealed-go-linux-vm/` in Parameter Store, `./vm-resources provision` records the primary domain, website and mail alias domains, ACME email address, MTA-STS mode and maximum age, mail user, DKIM selector and public key, relay username and host, and deSEC token ID. It sends the secrets in the encrypted `pending-secrets` parameter: the hashes of the mail and GoLogDB administrative passwords, the DKIM private key, the relay password, the VM's deSEC token, the Tailscale auth key, and a boot request token. The command removes `pending-secrets` once the VM has stored it (see [Verify the First Boot](#4-verify-the-first-boot) and [Secret Handling](hardening.md#secrets)).
+Under `/sealed-go-linux-vm/` in Parameter Store, `./vm-resources provision` records the primary domain, website and mail alias domains, ACME email address, MTA-STS mode and maximum age, mail user, DKIM selector and public key, relay username and host, and deSEC token ID. It sends the secrets in the encrypted `pending-secrets` parameter: the hashes of the mail and Diskey administrative passwords, the DKIM private key, the relay password, the VM's deSEC token, the Tailscale auth key, and a boot request token. The command removes `pending-secrets` once the VM has stored it (see [Verify the First Boot](#4-verify-the-first-boot) and [Secret Handling](hardening.md#secrets)).
 
 ## 1. Prepare the Machine, Accounts, and Settings
 
@@ -10,11 +10,11 @@ The build takes its tools from the builder image, which publisher instances publ
 
 `./vm-resources provision` places the VM in the account's default VPC.
 
-In your Tailscale tailnet, turn on MagicDNS and HTTPS certificates, and join this machine to it. In the admin console's Services page, define `david` with `tcp:443`, `solomail` with `tcp:443`, `tcp:465`, and `tcp:993`, and `gologdb` with `tcp:7001`. In the access controls, give the VM's tag an owner, let it approve itself as each Service's host, and grant your machines the Services:
+In your Tailscale tailnet, turn on MagicDNS and HTTPS certificates, and join this machine to it. In the admin console's Services page, define `david` with `tcp:443`, `solomail` with `tcp:443`, `tcp:465`, and `tcp:993`, and `diskey` with `tcp:7001`. In the access controls, give the VM's tag an owner, let it approve itself as each Service's host, and grant your machines the Services:
 ```json
 "tagOwners": {"tag:sealed-go-linux-vm": ["autogroup:admin"]},
-"autoApprovers": {"services": {"svc:david": ["tag:sealed-go-linux-vm"], "svc:solomail": ["tag:sealed-go-linux-vm"], "svc:gologdb": ["tag:sealed-go-linux-vm"]}},
-"grants": [{"src": ["autogroup:member"], "dst": ["svc:david", "svc:solomail", "svc:gologdb"], "ip": ["*"]}]
+"autoApprovers": {"services": {"svc:david": ["tag:sealed-go-linux-vm"], "svc:solomail": ["tag:sealed-go-linux-vm"], "svc:diskey": ["tag:sealed-go-linux-vm"]}},
+"grants": [{"src": ["autogroup:member"], "dst": ["svc:david", "svc:solomail", "svc:diskey"], "ip": ["*"]}]
 ```
 The VM joins under the name `sealed-go-linux-vm` with a one-time auth key that you generate in the admin console with the tag `tag:sealed-go-linux-vm`, which a Service host must have.
 
@@ -43,12 +43,12 @@ Then edit these settings in `settings.json`:
 - `MAIL_ALIAS_DOMAINS` lists the domains, possibly none, whose mail SoloMail delivers to the same mailbox as `<DOMAIN>`'s.
 - `MTA_STS_MODE` sets the MTA-STS policy's mode, which is `enforce`, `testing`, or `none`, and `MTA_STS_MAX_AGE` sets the seconds a sender keeps the policy.
 - `WEBSITE_REPOSITORY` is the name of the website's CodeCommit repository (see [Site](architecture.md)).
-- `CONFINED_REPOSITORY`, `DAVID_REPOSITORY`, `SOLOMAIL_REPOSITORY`, `GOLOGDB_REPOSITORY`, `PHC_CLOCK_SYNC_REPOSITORY`, and `EROFS_VERITY_IMAGE_REPOSITORY` are the names of the CodeCommit repositories of the six projects (see [Project Sources](architecture.md)).
+- `CONFINED_REPOSITORY`, `DAVID_REPOSITORY`, `SOLOMAIL_REPOSITORY`, `DISKEY_REPOSITORY`, `PHC_CLOCK_SYNC_REPOSITORY`, and `EROFS_VERITY_IMAGE_REPOSITORY` are the names of the CodeCommit repositories of the six projects (see [Project Sources](architecture.md)).
 - `SIGNED_GO_BUILD_REPOSITORY` is the name of the CodeCommit repository that holds signed-go-build's source, which the build compiles (see [GitHub Releases](architecture.md)).
-- `SOLOMAIL_GOMEMLIMIT` and `GOLOGDB_GOMEMLIMIT` set, in bytes, the `GOMEMLIMIT` of SoloMail and GoLogDB, the soft limit toward which each one's garbage collector works.
-- `SOLOMAIL_MEMORY_MAX` and `GOLOGDB_MEMORY_MAX` set, in bytes, the `memory.max` of SoloMail's and GoLogDB's cgroups, past which the kernel ends the service. Keep each above the same server's `GOMEMLIMIT`.
+- `SOLOMAIL_GOMEMLIMIT` and `DISKEY_GOMEMLIMIT` set, in bytes, the `GOMEMLIMIT` of SoloMail and Diskey, the soft limit toward which each one's garbage collector works.
+- `SOLOMAIL_MEMORY_MAX` and `DISKEY_MEMORY_MAX` set, in bytes, the `memory.max` of SoloMail's and Diskey's cgroups, past which the kernel ends the service. Keep each above the same server's `GOMEMLIMIT`.
 - `SOLOMAIL_LARGE_MESSAGE_COUNT` sets how many messages of more than 1 MiB SoloMail holds at a time.
-- `GOLOGDB_REQUEST_SEMAPHORE_BYTES`, at least 64 MiB, and `GOLOGDB_REPLY_SEMAPHORE_BYTES`, at least 8 MiB, set in bytes how much GoLogDB holds at a time for large requests and for scan and multi-get replies.
+- `DISKEY_REQUEST_SEMAPHORE_BYTES`, at least 64 MiB, and `DISKEY_REPLY_SEMAPHORE_BYTES`, at least 8 MiB, set in bytes how much Diskey holds at a time for large requests and for scan and multi-get replies.
 - `BUILDER_KEY` is the alias of the KMS key that signs the builder image.
 - `REPOSITORY` is the name of this repository's CodeCommit repository.
 - `GITHUB_REPOSITORY` is the GitHub repository, as `<owner>/<name>`, on which each build publishes its release (see [GitHub Releases](architecture.md)).
@@ -66,7 +66,7 @@ export AWS_DEFAULT_REGION
 
 `./vm-resources provision` prompts for these secrets without echoing them, in this order:
 - SoloMail and DAVid both check the mail password.
-- The administrative password is GoLogDB's.
+- The administrative password is Diskey's.
 - The auth key is Tailscale's, for one use.
 - The command sends the deSEC token-management token only to deSEC.
 

@@ -115,7 +115,7 @@ func (b *build) testRelease(vmAMIName string, release int, snapshot string) (fai
 	passwordHash := passwordhash.Format(false, salt, derived)
 	secrets := map[string]string{
 		"david-password-hash": passwordHash, "mail-password-hash": passwordhash.Format(true, salt, derived),
-		"gologdb-admin-password-hash": passwordHash, "relay-password": rand.Text(), "desec-token": rand.Text(),
+		"diskey-admin-password-hash": passwordHash, "relay-password": rand.Text(), "desec-token": rand.Text(),
 	}
 	dkimKey, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -235,7 +235,7 @@ func (b *build) testRelease(vmAMIName string, release int, snapshot string) (fai
 		if err != nil || found == 0 {
 			return errors.Join(err, fmt.Errorf("SoloMail's search found %d messages", found))
 		}
-		for _, server := range []string{solomail + ":465", "gologdb." + node.MagicDNSSuffix + ":7001"} {
+		for _, server := range []string{solomail + ":465", "diskey." + node.MagicDNSSuffix + ":7001"} {
 			if err := services.Handshake(server); err != nil {
 				return err
 			}

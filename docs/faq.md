@@ -10,7 +10,7 @@ The tailscale-up service retries until Tailscale accepts the auth key, and the c
 
 ## What if a password was mistyped?
 
-`./vm-resources change-mail-password` replaces the mail password. GoLogDB's administrative password is set only by `provision`, so changing it takes a reprovision (see [Reprovisioning](reprovisioning.md)). The administrative credential changes each project's password while the server runs.
+`./vm-resources change-mail-password` replaces the mail password. Diskey's administrative password is set only by `provision`, so changing it takes a reprovision (see [Reprovisioning](reprovisioning.md)). The administrative credential changes each project's password while the server runs.
 
 ## How do I start a build or read its log?
 

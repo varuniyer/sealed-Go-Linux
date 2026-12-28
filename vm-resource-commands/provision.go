@@ -156,7 +156,7 @@ func (env environment) provision() string {
 	if failure != "" {
 		return failure
 	}
-	gologdbPassword, failure := prompt.ReadPassword("gologdb administrative password")
+	diskeyPassword, failure := prompt.ReadPassword("diskey administrative password")
 	if failure != "" {
 		return failure
 	}
@@ -182,7 +182,7 @@ func (env environment) provision() string {
 				return failure
 			}
 		}
-		secrets, failure = addPasswordHash(secrets, pending, parameters.GologdbPasswordHashSecret, gologdbPassword)
+		secrets, failure = addPasswordHash(secrets, pending, parameters.DiskeyPasswordHashSecret, diskeyPassword)
 		if failure != "" {
 			return failure
 		}

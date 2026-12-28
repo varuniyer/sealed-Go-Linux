@@ -82,7 +82,7 @@ func (m *fakeBoot) parameters(values map[string]string) {
 func bootParameters() map[string]string {
 	return map[string]string{"domain": "example.org\n", "acme-email": "me@example.org", "website-alias-domains": "a.net, b.net", "mail-alias-domains": "c.net, d.net",
 		"mail-user": "me", "dkim-selector": "sel1", "relay-host": "relay.example.com", "relay-username": "AKIAABCDEFGHIJKLMNOP", "mta-sts-mode": "enforce", "mta-sts-max-age": "604800",
-		"pending-secrets": `{"david-password-hash":"D","mail-password-hash":"M","relay-password":"R","dkim-key":"K\n","desec-token":"T","gologdb-admin-password-hash":"G","boot-request":"abc"}`}
+		"pending-secrets": `{"david-password-hash":"D","mail-password-hash":"M","relay-password":"R","dkim-key":"K\n","desec-token":"T","diskey-admin-password-hash":"G","boot-request":"abc"}`}
 }
 
 func TestBootConfiguration(t *testing.T) {
@@ -103,7 +103,7 @@ func TestBootConfiguration(t *testing.T) {
 		}
 	}
 	owners := map[string]int{"/run/david/password-hash": 2003, "/run/solomail/password-hash": 2002, "/run/solomail/relay-password": 2002,
-		"/run/solomail/dkim-key.pem": 2002, "/run/solomail/desec-token": 2002, "/run/gologdb/admin-password-hash": 2004}
+		"/run/solomail/dkim-key.pem": 2002, "/run/solomail/desec-token": 2002, "/run/diskey/admin-password-hash": 2004}
 	for path, owner := range owners {
 		if got, ok := m.secrets[path]; !ok || got != owner {
 			t.Errorf("%s belongs to %d, %v", path, got, ok)
@@ -120,7 +120,7 @@ func TestBootConfigurationOfALaterBoot(t *testing.T) {
 	delete(values, "pending-secrets")
 	values["mail-alias-domains"] = ","
 	m.parameters(values)
-	for _, secret := range []string{"david-password-hash", "mail-password-hash", "relay-password", "dkim-key", "desec-token", "gologdb-admin-password-hash", "tailscale-auth-key"} {
+	for _, secret := range []string{"david-password-hash", "mail-password-hash", "relay-password", "dkim-key", "desec-token", "diskey-admin-password-hash", "tailscale-auth-key"} {
 		m.files["/store/"+secret] = secret
 	}
 	if !BootConfiguration("/store", "/runtime") {
@@ -185,15 +185,15 @@ func TestTailscaleUp(t *testing.T) {
 			up += " --auth-key=file:" + tailscaleAuthKey
 		}
 		status := cli + "status --json --peers=false"
-		cert := cli + "cert --cert-file=/run/gologdb-certificate/certificate.pem --key-file=/run/gologdb-certificate/key.pem gologdb.tail1.ts.net"
+		cert := cli + "cert --cert-file=/run/diskey-certificate/certificate.pem --key-file=/run/diskey-certificate/key.pem diskey.tail1.ts.net"
 		want := []string{status, status, up, status, up,
 			cli + "serve --service=svc:david --https=443 unix:/run/tailnet-backends/david",
 			cli + "serve --service=svc:solomail --tls-terminated-tcp=465 unix:/run/tailnet-backends/submission",
 			cli + "serve --service=svc:solomail --tls-terminated-tcp=993 unix:/run/tailnet-backends/imap",
 			cli + "serve --service=svc:solomail --https=443 unix:/run/tailnet-backends/reports",
-			cli + "serve --service=svc:gologdb --tcp=7001 unix:/run/tailnet-backends/gologdb",
+			cli + "serve --service=svc:diskey --tcp=7001 unix:/run/tailnet-backends/diskey",
 			status, cert, cert, cert}
-		if !slices.Equal(m.commands, want) || m.owners["/run/gologdb-certificate/key.pem"] != 2004 || m.clock.Sub(time.Time{}) != 2*5*time.Second+2*time.Minute {
+		if !slices.Equal(m.commands, want) || m.owners["/run/diskey-certificate/key.pem"] != 2004 || m.clock.Sub(time.Time{}) != 2*5*time.Second+2*time.Minute {
 			t.Errorf("state %s: commands %q, owners %v, waited %v", c.state, m.commands, m.owners, m.clock.Sub(time.Time{}))
 		}
 	}

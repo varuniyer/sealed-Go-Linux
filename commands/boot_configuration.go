@@ -9,7 +9,7 @@ import (
 // of which receives its own secrets.
 const (
 	SolomailUser = 2002
-	gologdbUser  = 2004
+	diskeyUser   = 2004
 )
 
 // PGPPublicKeyFile is the optional PGP public key, by its path in the repository and, after a "/", in the image.
@@ -200,7 +200,7 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 		giveSecret("relay-password", SolomailUser, "/run/solomail/relay-password") &&
 		giveSecret("dkim-key", SolomailUser, "/run/solomail/dkim-key.pem") &&
 		giveSecret("desec-token", SolomailUser, "/run/solomail/desec-token") &&
-		giveSecret("gologdb-admin-password-hash", gologdbUser, "/run/gologdb/admin-password-hash")) {
+		giveSecret("diskey-admin-password-hash", diskeyUser, "/run/diskey/admin-password-hash")) {
 		return false
 	}
 	// TailscaleUp needs the key only until the VM has joined, so a boot without one goes on.

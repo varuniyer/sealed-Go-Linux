@@ -159,7 +159,7 @@ func TestReleaseTestWithoutAPublishedReleaseBootsTheCandidate(t *testing.T) {
 			}
 			m.index(t, "upload https://david.t.ts.net/files/release-test-")
 			m.index(t, "search solomail.t.ts.net:993")
-			m.index(t, "handshake gologdb.t.ts.net:7001")
+			m.index(t, "handshake diskey.t.ts.net:7001")
 			if ran(m, "--image-id ami-1") || ran(m, "reboot-instances") || ran(m, "test-bucket --key releases") {
 				t.Errorf("ran the update test: %q", m.lines)
 			}

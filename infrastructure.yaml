@@ -15,7 +15,7 @@ Parameters:
     Type: String
   SolomailRepository:
     Type: String
-  GologdbRepository:
+  DiskeyRepository:
     Type: String
   PhcClockSyncRepository:
     Type: String
@@ -307,7 +307,7 @@ Resources:
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${ConfinedRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${DavidRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${SolomailRepository}
-                  - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${GologdbRepository}
+                  - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${DiskeyRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${PhcClockSyncRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${ErofsVerityImageRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${SignedGoBuildRepository}
@@ -595,7 +595,7 @@ Resources:
                   ExecStart=/bin/bash instance/fetch-go.sh
                   ExecStart=/go/bin/go -C commands run ./start-build ${AWS::Region} website=${WebsiteRepository} signed-go-build=${SignedGoBuildRepository} \
                       project-sources/confined=${ConfinedRepository} project-sources/david=${DavidRepository} project-sources/solomail=${SolomailRepository} \
-                      project-sources/gologdb=${GologdbRepository} project-sources/phc-clock-sync=${PhcClockSyncRepository} project-sources/erofs-verity-image=${ErofsVerityImageRepository}
+                      project-sources/diskey=${DiskeyRepository} project-sources/phc-clock-sync=${PhcClockSyncRepository} project-sources/erofs-verity-image=${ErofsVerityImageRepository}
                   ExecStopPost=-echo "The run ended with $SERVICE_RESULT."
                   ExecStopPost=-aws s3 cp --quiet /var/log/build.log "s3://${BuildLogBucket}/${BuildLog}"
                   ExecStopPost=shutdown -h now
@@ -801,7 +801,7 @@ Resources:
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${ConfinedRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${DavidRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${SolomailRepository}
-                  - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${GologdbRepository}
+                  - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${DiskeyRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${PhcClockSyncRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${ErofsVerityImageRepository}
               - Effect: Allow
@@ -869,7 +869,7 @@ Resources:
                   ExecStart=/bin/bash instance/fetch-go.sh
                   ExecStart=/go/bin/go -C commands run ./test-projects ${AWS::Region} ${BuildLogBucket} \
                       project-sources/confined=${ConfinedRepository} project-sources/david=${DavidRepository} project-sources/solomail=${SolomailRepository} \
-                      project-sources/gologdb=${GologdbRepository} project-sources/phc-clock-sync=${PhcClockSyncRepository} project-sources/erofs-verity-image=${ErofsVerityImageRepository}
+                      project-sources/diskey=${DiskeyRepository} project-sources/phc-clock-sync=${PhcClockSyncRepository} project-sources/erofs-verity-image=${ErofsVerityImageRepository}
                   ExecStopPost=-echo "The run ended with $SERVICE_RESULT."
                   ExecStopPost=-aws s3 cp --quiet /var/log/test.log "s3://${BuildLogBucket}/test.log"
                   ExecStopPost=shutdown -h now
@@ -1126,7 +1126,7 @@ Resources:
           - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${ConfinedRepository}
           - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${DavidRepository}
           - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${SolomailRepository}
-          - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${GologdbRepository}
+          - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${DiskeyRepository}
           - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${PhcClockSyncRepository}
           - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${ErofsVerityImageRepository}
         detail:

@@ -26,7 +26,7 @@
 - `commands/link-phc/` is the step that waits for the PTP hardware clock and links `/dev/ptp_ena` to it (see [Clock](hardening.md#host)).
 - `commands/wait-for-default-route/` is the network service, which holds the boot until the VM has a default route (see [Init](architecture.md)).
 - `commands/boot-configuration/` is the boot-configuration service, which runs as root on each boot and renders configuration files from Parameter Store and the secret store (see [Secret Handling](hardening.md#secrets)).
-- `commands/tailscale-up/` is the tailscale-up service, which joins the tailnet and publishes the ports of DAVid, SoloMail, and GoLogDB and the report page (see [Access](access.md)).
+- `commands/tailscale-up/` is the tailscale-up service, which joins the tailnet and publishes the ports of DAVid, SoloMail, and Diskey and the report page (see [Access](access.md)).
 - `erofs-verity-image` creates and unlocks `/var` and updates the VM (see [Releases on the VM](architecture.md)).
 - `vm-setup enable-phc` turns the clock on (see [Clock](hardening.md#host)).
 - `vm-setup var-directories` makes the directories under `/var` and the services' directories at each boot (see [Init](architecture.md)).

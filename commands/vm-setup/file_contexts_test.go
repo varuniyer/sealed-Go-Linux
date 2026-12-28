@@ -29,9 +29,9 @@ func TestFileContextsAgainstLibselinux(t *testing.T) {
 	}
 	paths := []string{"/dev", "/dev/null", "/dev/console", "/dev/tpm0", "/dev/tpmrm0", "/dev/ptp0", "/dev/ptp_ena", "/dev/mapper/control",
 		"/dev/mapper/var", "/dev/nvme0n1p1", "/dev/dm-0", "/dev/urandom", "/dev/pts/0", "/dev/shm", "/run", "/run/caddy", "/run/caddy/environment",
-		"/run/tailscale/tailscaled.sock", "/run/boot-configuration", "/run/lock", "/run/gologdb/key.pem", "/run/erofs-verity-image/esp",
+		"/run/tailscale/tailscaled.sock", "/run/boot-configuration", "/run/lock", "/run/diskey/key.pem", "/run/erofs-verity-image/esp",
 		"/run/tailnet-backends/imap", "/var", "/var/lib", "/var/lib/caddy/certificates/a.crt", "/var/lib/tailscale/tailscaled.state",
-		"/var/lib/boot-configuration", "/var/lib/gologdb", "/var/lib/david", "/var/lib/solomail", "/var/tmp", "/var/run", "/var/lock",
+		"/var/lib/boot-configuration", "/var/lib/diskey", "/var/lib/david", "/var/lib/solomail", "/var/tmp", "/var/run", "/var/lock",
 		"/var/log", "/etc/resolv.conf", "/etc/passwd", "/etc/shadow", "/etc/hosts", "/etc/confined.json", "/usr/libexec/confined/init",
 		"/usr/libexec/caddy", "/usr/bin/tailscaled", "/usr/lib/modules/7/modules.dep", "/home/user/.ssh/id_ed25519"}
 	for _, root := range []string{"/dev", "/etc", "/run", "/var/lib", "/usr/bin", "/usr/libexec"} {

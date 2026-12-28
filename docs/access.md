@@ -8,7 +8,7 @@ The VM's mail, calendar, contact, file, and key-value services answer only machi
 | `solomail.<TAILNET>.ts.net` | 443 | DMARC and TLS reports (HTTPS) | `tailscaled` |
 | `solomail.<TAILNET>.ts.net` | 465 | Submission | `tailscaled` |
 | `david.<TAILNET>.ts.net` | 443 | CalDAV, CardDAV, and WebDAV | `tailscaled` |
-| `gologdb.<TAILNET>.ts.net` | 7001 | GoLogDB | GoLogDB |
+| `diskey.<TAILNET>.ts.net` | 7001 | Diskey | Diskey |
 
 Every certificate comes from Let's Encrypt through Tailscale, so clients trust it as they are.
 
@@ -30,16 +30,16 @@ rclone ls webdav:
 
 DAVid stores each file with the time of its upload, and `vendor = other` makes rclone compare sizes only. An encrypted file's size follows from its plaintext size, so a sync through crypt uploads an edit that changes a file's size and skips one that keeps it the same.
 
-**GoLogDB**: A project is a set of keys of its own, with its own password. Create a project's credential with the administrative password. The [Python client](https://github.com/varuniyer/GoLogDB) speaks TLS when it receives the certificate authorities to trust, so pass it the system's bundle:
+**Diskey**: A project is a set of keys of its own, with its own password. Create a project's credential with the administrative password. The [Python client](https://github.com/varuniyer/diskey) speaks TLS when it receives the certificate authorities to trust, so pass it the system's bundle:
 ```python
 import getpass
 import ssl
 
-import gologdb
+import diskey
 
-name = "gologdb.<TAILNET>.ts.net"
+name = "diskey.<TAILNET>.ts.net"
 authorities = ssl.get_default_verify_paths().cafile
-with gologdb.Client(name, 7001, "admin", getpass.getpass("Administrative password: "), ca_file=authorities) as admin:
+with diskey.Client(name, 7001, "admin", getpass.getpass("Administrative password: "), ca_file=authorities) as admin:
     admin.set_credential("example", getpass.getpass("New password of example: "))
 ```
-The project then connects with its own name and password. A machine that runs a job reaches GoLogDB by joining the tailnet, and the tailnet's access rules can limit it to `svc:gologdb`.
+The project then connects with its own name and password. A machine that runs a job reaches Diskey by joining the tailnet, and the tailnet's access rules can limit it to `svc:diskey`.

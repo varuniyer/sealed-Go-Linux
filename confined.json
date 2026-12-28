@@ -492,7 +492,7 @@
         "/run/tailscaled-environment",
         "/run/david",
         "/run/solomail",
-        "/run/gologdb"
+        "/run/diskey"
       ]
     },
     {
@@ -863,7 +863,7 @@
         "/run/boot-configuration"
       ],
       "write_paths": [
-        "/run/gologdb-certificate"
+        "/run/diskey-certificate"
       ],
       "execute_paths": [
         "/usr/bin/tailscale"
@@ -880,37 +880,37 @@
       ]
     },
     {
-      "name": "gologdb",
-      "selinux_context": "system_u:system_r:gologdb_t:s0",
-      "memory_max": "${GOLOGDB_MEMORY_MAX}",
+      "name": "diskey",
+      "selinux_context": "system_u:system_r:diskey_t:s0",
+      "memory_max": "${DISKEY_MEMORY_MAX}",
       "command": [
-        "/usr/libexec/gologdb",
+        "/usr/libexec/diskey",
         "-data-directory",
-        "/var/lib/gologdb",
+        "/var/lib/diskey",
         "-admin-password-hash",
-        "/run/gologdb/admin-password-hash",
+        "/run/diskey/admin-password-hash",
         "-listen",
         "fd/3",
         "-certificate",
-        "/run/gologdb-certificate/certificate.pem",
+        "/run/diskey-certificate/certificate.pem",
         "-key",
-        "/run/gologdb-certificate/key.pem",
+        "/run/diskey-certificate/key.pem",
         "-request-semaphore-bytes",
-        "${GOLOGDB_REQUEST_SEMAPHORE_BYTES}",
+        "${DISKEY_REQUEST_SEMAPHORE_BYTES}",
         "-reply-semaphore-bytes",
-        "${GOLOGDB_REPLY_SEMAPHORE_BYTES}"
+        "${DISKEY_REPLY_SEMAPHORE_BYTES}"
       ],
       "environment": [
-        "GOMEMLIMIT=${GOLOGDB_GOMEMLIMIT}"
+        "GOMEMLIMIT=${DISKEY_GOMEMLIMIT}"
       ],
       "user_number": 2004,
       "group_number": 2004,
       "disk_max": "100G",
       "owned_directories": [
-        "/var/lib/gologdb"
+        "/var/lib/diskey"
       ],
       "generate": {
-        "main_package_directory": "project-sources/gologdb",
+        "main_package_directory": "project-sources/diskey",
         "settings": [
           "allowed_system_calls",
           "allowed_arguments"
@@ -923,15 +923,15 @@
       "bind_udp_ports": [],
       "allowed_sockets": [],
       "listen": [
-        "unix:/run/tailnet-backends/gologdb"
+        "unix:/run/tailnet-backends/diskey"
       ],
       "private_network_namespace": {},
       "read_paths": [
-        "/run/gologdb",
-        "/run/gologdb-certificate"
+        "/run/diskey",
+        "/run/diskey-certificate"
       ],
       "write_paths": [
-        "/var/lib/gologdb"
+        "/var/lib/diskey"
       ]
     },
     {
