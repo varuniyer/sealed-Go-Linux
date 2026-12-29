@@ -30,7 +30,7 @@ rclone ls webdav:
 
 DAVid stores each file with the time of its upload, and `vendor = other` makes rclone compare sizes only. An encrypted file's size follows from its plaintext size, so a sync through crypt uploads an edit that changes a file's size and skips one that keeps it the same.
 
-**Diskey**: A project is a set of keys of its own, with its own password. Create a project's credential with the administrative password. The [Python client](https://github.com/varuniyer/diskey) speaks TLS when it receives the certificate authorities to trust, so pass it the system's bundle:
+**Diskey**: A project is a set of keys of its own, with its own password. Create a project's credential with the administrative password. The [Python client](https://github.com/varuniyer/Diskey) speaks TLS when it receives the certificate authorities to trust, so pass it the system's bundle:
 ```python
 import getpass
 import ssl
@@ -44,7 +44,7 @@ with diskey.Client(name, 7001, "admin", getpass.getpass("Administrative password
 ```
 The project then connects with its own name and password. A machine that runs a job reaches Diskey by joining the tailnet, and the tailnet's access rules can limit it to `svc:diskey`.
 
-`diskey backup -from` backs the store up from a machine on the tailnet, as the [Diskey documentation](https://github.com/varuniyer/diskey/blob/main/docs/backup.md#network-backup) describes. It logs in as `backup`, whose password is the administrative password.
+`diskey backup -from` backs the store up from a machine on the tailnet, as the [Diskey documentation](https://github.com/varuniyer/Diskey/blob/main/docs/backup.md#network-backup) describes. It logs in as `backup`, whose password is the administrative password.
 
 **TCPair**: The `tcpair` service, the relay of [TCPair](https://github.com/varuniyer/TCPair), carries SSH from a device outside your tailnet, such as a phone, to a machine behind NAT, such as a laptop. That machine runs `tcpair-agent`, which holds connections open to the VM's TCP port 2223, and the relay pairs each client of the VM's TCP port 2222 with one of them (see [TCPair](hardening.md#services)). TCPair's [Running](https://github.com/varuniyer/TCPair/blob/main/docs/running.md) covers the agent's side, and these steps cover the deployment's:
 
