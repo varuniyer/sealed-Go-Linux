@@ -33,6 +33,7 @@ type Settings struct {
 	DiskeyRepository                          string
 	PHCClockSyncRepository                    string
 	ErofsVerityImageRepository                string
+	TCPairRepository                          string
 	SignedGoBuildRepository                   string
 	DiskeyGOMEMLIMIT                          int
 	DiskeyMemoryMax                           int
@@ -65,7 +66,7 @@ type Settings struct {
 
 // CodeCommitRepositories returns the names of the CodeCommit repositories whose main each build clones.
 func (s Settings) CodeCommitRepositories() []string {
-	return []string{s.Repository, s.WebsiteRepository, s.ConfinedRepository, s.DavidRepository, s.SolomailRepository, s.DiskeyRepository, s.PHCClockSyncRepository, s.ErofsVerityImageRepository, s.SignedGoBuildRepository}
+	return []string{s.Repository, s.WebsiteRepository, s.ConfinedRepository, s.DavidRepository, s.SolomailRepository, s.DiskeyRepository, s.PHCClockSyncRepository, s.ErofsVerityImageRepository, s.TCPairRepository, s.SignedGoBuildRepository}
 }
 
 // jsonType names the type of the JSON value that starts with c.
@@ -252,6 +253,8 @@ func Load(path string) (Settings, string) {
 			settings.PHCClockSyncRepository, failure = readText(content, at, key, settings.PHCClockSyncRepository)
 		case "EROFS_VERITY_IMAGE_REPOSITORY":
 			settings.ErofsVerityImageRepository, failure = readText(content, at, key, settings.ErofsVerityImageRepository)
+		case "TCPAIR_REPOSITORY":
+			settings.TCPairRepository, failure = readText(content, at, key, settings.TCPairRepository)
 		case "SIGNED_GO_BUILD_REPOSITORY":
 			settings.SignedGoBuildRepository, failure = readText(content, at, key, settings.SignedGoBuildRepository)
 		case "VM_AMI_NAME":
@@ -337,6 +340,7 @@ func Load(path string) (Settings, string) {
 		textFailure("DISKEY_REPOSITORY", settings.DiskeyRepository),
 		textFailure("PHC_CLOCK_SYNC_REPOSITORY", settings.PHCClockSyncRepository),
 		textFailure("EROFS_VERITY_IMAGE_REPOSITORY", settings.ErofsVerityImageRepository),
+		textFailure("TCPAIR_REPOSITORY", settings.TCPairRepository),
 		textFailure("SIGNED_GO_BUILD_REPOSITORY", settings.SignedGoBuildRepository),
 		textFailure("VM_AMI_NAME", settings.VMAMIName),
 		textFailure("REPOSITORY", settings.Repository),
