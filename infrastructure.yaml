@@ -81,9 +81,6 @@ Resources:
             Prefix: test-verdicts/
             ExpirationInDays: 7
 
-  # The build keeps the built kernel tree and each compiled Go program here, under a digest of
-  # what shapes its build, with the RPM cache key's signature in the object's metadata. A build remakes an
-  # expired entry that it still needs.
   BuildRpmBucket:
     Type: AWS::S3::Bucket
     Properties:
@@ -98,9 +95,6 @@ Resources:
           - Id: expire
             Status: Enabled
             ExpirationInDays: 180
-  # A PutObject without If-None-Match matches the null condition, so the policy denies it to every
-  # principal and a write can only create a new key. S3 authorizes CopyObject and multipart
-  # uploads as s3:PutObject without that header, so the policy denies them too.
   BuildRpmBucketPolicy:
     Type: AWS::S3::BucketPolicy
     Properties:
@@ -115,9 +109,6 @@ Resources:
             Condition:
               'Null':
                 s3:if-none-match: 'true'
-          # The RPM bucket refuses each write and delete of an entry to every principal but the build
-          # instances' role, whatever an IAM policy grants, so vm-resources deprovision deletes this
-          # policy before it empties the RPM bucket.
           - Effect: Deny
             Principal: '*'
             Action:
@@ -128,8 +119,6 @@ Resources:
               ArnNotEquals:
                 aws:PrincipalArn: !GetAtt BuildRole.Arn
 
-  # Each build writes its release's files under releases/<number>/ and then replaces latest, which names the
-  # newest release under the image key's signature. The VM reads both. A release's files expire after 30 days.
   ReleaseBucket:
     Type: AWS::S3::Bucket
     Properties:
@@ -159,7 +148,6 @@ Resources:
             Condition:
               'Null':
                 s3:if-none-match: 'true'
-          # As BuildRpmBucketPolicy does for the RPM bucket.
           - Effect: Deny
             Principal: '*'
             Action:
@@ -197,8 +185,6 @@ Resources:
               ArnNotEquals:
                 aws:PrincipalArn: !GetAtt PublisherRole.Arn
 
-  # A publisher instance runs publish-builder, which compiles upstream's releases, so its role
-  # stays apart from the build's role and its keys.
   PublisherRole:
     Type: AWS::IAM::Role
     Properties:
@@ -314,8 +300,6 @@ Resources:
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${ErofsVerityImageRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${TcpairRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${SignedGoBuildRepository}
-              # vm-resources provision creates the four signing keys, and a provision after deprovision
-              # moves each alias to a new key.
               - Effect: Allow
                 Action: kms:Sign
                 Resource: !Sub arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*
@@ -372,9 +356,6 @@ Resources:
                   - ec2:DescribeSnapshots
                   - ec2:DescribeReplaceRootVolumeTasks
                 Resource: '*'
-              # The launch template tags a build instance's volumes with the instance's name, and
-              # the build tags the snapshot and the AMI it creates with the VM AMI's name. A
-              # build snapshots only such a volume, and registers and deletes only what has that name.
               - Effect: Allow
                 Action: ec2:CreateSnapshot
                 Resource: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*
@@ -448,8 +429,6 @@ Resources:
                 Condition:
                   StringEquals:
                     ec2:ResourceTag/Name: sealed-go-linux-release-test-vm
-              # The downgrade test snapshots the release test VM's volume, restores the snapshot as its root volume,
-              # and then restores the volume itself.
               - Effect: Allow
                 Action: ec2:CreateSnapshot
                 Resource: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:volume/*
@@ -533,8 +512,6 @@ Resources:
           FromPort: 80
           ToPort: 80
           SourceSecurityGroupId: !GetAtt BuildSecurityGroup.GroupId
-  # Each build runs on its own instance, which boots a Fedora cloud AMI. vm-resources records the AMI to
-  # boot under the build-instance-ami-id parameter.
   BuildLaunchTemplate:
     Type: AWS::EC2::LaunchTemplate
     Properties:
@@ -634,8 +611,6 @@ Resources:
         UserData:
           Fn::Base64: !Sub |
             #cloud-config
-            # cloud-init writes the unit and reboots, and systemd runs each of its commands as an argument list, stopping
-            # at the first failure.
             write_files:
               - path: /etc/systemd/system/multi-user.target.d/publisher.conf
                 content: |
@@ -648,12 +623,10 @@ Resources:
                   After=network-online.target
                   [Service]
                   Type=oneshot
-                  # The steps up to go-version repeat build.service's, because each launch template's user data stands alone.
                   Environment=HOME=/root CGO_ENABLED=0 BUILDER_BUCKET=${BuilderBucket} PATH=/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
                   WorkingDirectory=-/root/sealed-Go-Linux
                   StandardOutput=append:/var/log/publish-builder.log
                   StandardError=append:/var/log/publish-builder.log
-                  # The instance terminates when it powers off, at the latest after three hours.
                   ExecStart=shutdown -h +180
                   ExecStart=dnf install -y -q git-core
                   ExecStart=git -c "credential.helper=!aws codecommit credential-helper" -c credential.UseHttpPath=true clone -q --branch main https://git-codecommit.${AWS::Region}.amazonaws.com/v1/repos/${Repository} /root/sealed-Go-Linux
@@ -665,8 +638,6 @@ Resources:
             power_state:
               mode: reboot
 
-  # A run of this machine terminates its instance if it still runs after 3 hours and 10 minutes, because user data
-  # may omit its own timer.
   PublisherStateMachineRole:
     Type: AWS::IAM::Role
     Properties:
@@ -781,7 +752,6 @@ Resources:
           InstanceEnded:
             Type: Succeed
 
-  # A test instance runs third-party test code, so it takes a role apart from the build instances'.
   TestRole:
     Type: AWS::IAM::Role
     Properties:
@@ -849,8 +819,6 @@ Resources:
         UserData:
           Fn::Base64: !Sub |
             #cloud-config
-            # cloud-init writes the unit and reboots, and systemd runs each of its commands as an argument list, stopping
-            # at the first failure.
             write_files:
               - path: /etc/systemd/system/multi-user.target.d/test.conf
                 content: |
@@ -863,11 +831,9 @@ Resources:
                   After=network-online.target
                   [Service]
                   Type=oneshot
-                  # The steps through fetch-go.sh repeat build.service's, because each launch template's user data stands alone.
                   Environment=HOME=/root CGO_ENABLED=0
                   WorkingDirectory=-/root/sealed-Go-Linux
                   StandardOutput=append:/var/log/test.log
-                  # The instance terminates when it powers off, at the latest after two and a half hours. The state machine terminates it if this unit fails to start.
                   ExecStart=shutdown -h +150
                   ExecStart=dnf install -y -q git-core
                   ExecStart=git -c "credential.helper=!aws codecommit credential-helper" -c credential.UseHttpPath=true clone -q --branch main https://git-codecommit.${AWS::Region}.amazonaws.com/v1/repos/${Repository} /root/sealed-Go-Linux
@@ -882,8 +848,6 @@ Resources:
             power_state:
               mode: reboot
 
-  # Fedora's account owns the AMI that vm-resources records under build-instance-ami-id, so a state machine's
-  # launch fails while the parameter names another account's AMI.
   FedoraImagePolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -1096,8 +1060,6 @@ Resources:
                 Resource:
                   - !Ref BuildStateMachine
                   - !Ref PublisherStateMachine
-  # The daily build includes the latest package updates. The VM fetches it within an hour
-  # of its publication, as confined.json's update service runs.
   DailyBuild:
     Type: AWS::Events::Rule
     Properties:
@@ -1227,8 +1189,6 @@ Resources:
       Roles:
         - !Ref VmRole
 
-  # The release test's VM boots the VM AMI, and its role reads only the test's parameters and bucket, by which
-  # the image tells it apart from the deployment's VM.
   ReleaseTestRole:
     Type: AWS::IAM::Role
     Properties:
@@ -1323,8 +1283,6 @@ Resources:
           FromPort: 41641
           ToPort: 41641
           CidrIp: 0.0.0.0/0
-  # AWS provides the PTP hardware clock, the VM's time source, to instances in a precision time
-  # placement group.
   VmPlacementGroup:
     Type: AWS::EC2::PlacementGroup
     Properties:
@@ -1338,8 +1296,6 @@ Resources:
       Tags:
         - Key: Name
           Value: sealed-go-linux-vm
-  # The stack associates the address that vm-resources reserve-address allocates with the interface
-  # before vm-resources provision creates the VM, so the VM has the address from its first packet.
   VmAddressAssociation:
     Type: AWS::EC2::EIPAssociation
     Properties:
