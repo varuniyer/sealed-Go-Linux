@@ -46,6 +46,9 @@ confined_service(solomail_t, solomail_exec_t)
 type caddy_t;
 type caddy_exec_t;
 confined_service(caddy_t, caddy_exec_t)
+type tcpair_t;
+type tcpair_exec_t;
+confined_service(tcpair_t, tcpair_exec_t)
 
 # The directories of /var/lib hold each service's data, which confined makes for each service with owned_directories
 # and vm-setup var-directories for the others. The
@@ -57,6 +60,7 @@ type david_data_t;
 type report_server_data_t;
 type solomail_data_t;
 type caddy_data_t;
+type tcpair_data_t;
 type tailscaled_runtime_t;
 type diskey_runtime_t;
 type david_runtime_t;
@@ -73,6 +77,7 @@ files_type(david_data_t)
 files_type(report_server_data_t)
 files_type(solomail_data_t)
 files_type(caddy_data_t)
+files_type(tcpair_data_t)
 files_runtime_file(tailscaled_runtime_t)
 files_runtime_file(diskey_runtime_t)
 files_runtime_file(david_runtime_t)
@@ -88,6 +93,7 @@ files_var_lib_filetrans(init_t, diskey_data_t, dir, "diskey")
 files_var_lib_filetrans(init_t, david_data_t, dir, "david")
 files_var_lib_filetrans(init_t, report_server_data_t, dir, "report-server")
 files_var_lib_filetrans(init_t, solomail_data_t, dir, "solomail")
+files_var_lib_filetrans(init_t, tcpair_data_t, dir, "tcpair")
 
 ########################################
 # What every service domain does.
@@ -244,3 +250,9 @@ corenet_tcp_connect_http_port(caddy_t)
 allow caddy_t unreserved_port_t:tcp_socket name_connect;
 confined_manage_tree(caddy_t, caddy_data_t)
 confined_read_tree(caddy_t, caddy_runtime_t)
+
+########################################
+# tcpair accepts clients and the agent on TCP sockets that confined passes, and keeps its key in
+# /var/lib/tcpair.
+confined_serve_passed_socket(tcpair_t, tcp_socket)
+confined_manage_tree(tcpair_t, tcpair_data_t)

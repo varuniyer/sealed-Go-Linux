@@ -13,6 +13,7 @@
 /usr/libexec/report-server	--	gen_context(system_u:object_r:report_server_exec_t,s0)
 /usr/libexec/solomail	--	gen_context(system_u:object_r:solomail_exec_t,s0)
 /usr/libexec/caddy	--	gen_context(system_u:object_r:caddy_exec_t,s0)
+/usr/libexec/tcpair	--	gen_context(system_u:object_r:tcpair_exec_t,s0)
 
 /var/lib/tailscale(/.*)?	gen_context(system_u:object_r:tailscaled_data_t,s0)
 /var/lib/diskey(/.*)?		gen_context(system_u:object_r:diskey_data_t,s0)
@@ -20,6 +21,7 @@
 /var/lib/report-server(/.*)?	gen_context(system_u:object_r:report_server_data_t,s0)
 /var/lib/solomail(/.*)?		gen_context(system_u:object_r:solomail_data_t,s0)
 /var/lib/caddy(/.*)?		gen_context(system_u:object_r:caddy_data_t,s0)
+/var/lib/tcpair(/.*)?	gen_context(system_u:object_r:tcpair_data_t,s0)
 
 # vm-setup var-directories makes these directories of /run and relabels them.
 /run/tailscale(/.*)?			gen_context(system_u:object_r:tailscaled_runtime_t,s0)
