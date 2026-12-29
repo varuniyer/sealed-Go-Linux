@@ -42,6 +42,7 @@ type Settings struct {
 	SolomailGOMEMLIMIT                        int
 	SolomailMemoryMax                         int
 	SolomailLargeMessageCount                 int
+	TCPairAgentPublicKeySHA256                string
 	VMAMIName                                 string
 	Repository                                string
 	GitHubRepository                          string
@@ -237,6 +238,8 @@ func Load(path string) (Settings, string) {
 			settings.SolomailMemoryMax, failure = readInteger(content, at, key, settings.SolomailMemoryMax)
 		case "SOLOMAIL_LARGE_MESSAGE_COUNT":
 			settings.SolomailLargeMessageCount, failure = readInteger(content, at, key, settings.SolomailLargeMessageCount)
+		case "TCPAIR_AGENT_PUBLIC_KEY_SHA256":
+			settings.TCPairAgentPublicKeySHA256, failure = readText(content, at, key, settings.TCPairAgentPublicKeySHA256)
 		case "MTA_STS_MAX_AGE":
 			settings.MTASTSMaxAge, failure = readInteger(content, at, key, settings.MTASTSMaxAge)
 		case "WEBSITE_REPOSITORY":
@@ -333,6 +336,7 @@ func Load(path string) (Settings, string) {
 		countFailure("SOLOMAIL_GOMEMLIMIT", settings.SolomailGOMEMLIMIT),
 		countFailure("SOLOMAIL_MEMORY_MAX", settings.SolomailMemoryMax),
 		countFailure("SOLOMAIL_LARGE_MESSAGE_COUNT", settings.SolomailLargeMessageCount),
+		textFailure("TCPAIR_AGENT_PUBLIC_KEY_SHA256", settings.TCPairAgentPublicKeySHA256),
 		textFailure("WEBSITE_REPOSITORY", settings.WebsiteRepository),
 		textFailure("CONFINED_REPOSITORY", settings.ConfinedRepository),
 		textFailure("DAVID_REPOSITORY", settings.DavidRepository),

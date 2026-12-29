@@ -266,6 +266,14 @@
       {
         "port": 25,
         "open_connections": 20
+      },
+      {
+        "port": 2222,
+        "open_connections": 8
+      },
+      {
+        "port": 2223,
+        "open_connections": 32
       }
     ],
     "syns_per_second": 100,
@@ -1175,6 +1183,48 @@
         "tcp4",
         "udp4",
         "unix"
+      ]
+    },
+    {
+      "name": "tcpair",
+      "selinux_context": "system_u:system_r:tcpair_t:s0",
+      "memory_max": "256M",
+      "command": [
+        "/usr/libexec/tcpair",
+        "-key-directory",
+        "/var/lib/tcpair",
+        "-agent-public-key-sha256",
+        "${TCPAIR_AGENT_PUBLIC_KEY_SHA256}",
+        "-client-listen",
+        "fd/3",
+        "-agent-listen",
+        "fd/4"
+      ],
+      "user_number": 2011,
+      "group_number": 2011,
+      "disk_max": "1M",
+      "owned_directories": [
+        "/var/lib/tcpair"
+      ],
+      "generate": {
+        "main_package_directory": "project-sources/tcpair",
+        "settings": [
+          "allowed_system_calls",
+          "allowed_arguments"
+        ]
+      },
+      "connect_tcp_ports": [],
+      "bind_tcp_ports": [],
+      "restart": true,
+      "connect_udp_ports": [],
+      "bind_udp_ports": [],
+      "allowed_sockets": [],
+      "listen": [
+        "tcp:2222",
+        "tcp:2223"
+      ],
+      "write_paths": [
+        "/var/lib/tcpair"
       ]
     }
   ]

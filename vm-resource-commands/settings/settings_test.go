@@ -46,6 +46,7 @@ func TestLoadRefusesInvalidSettings(t *testing.T) {
 		{"missing string", "DOMAIN", "missing or empty", nil, true},
 		{"empty string", "ACME_EMAIL", "missing or empty", "", false},
 		{"zero count", "VM_BOOT_VOLUME_SIZE", "below 1", 0, false},
+		{"missing agent key hash", "TCPAIR_AGENT_PUBLIC_KEY_SHA256", "missing or empty", nil, true},
 		{"missing list", "MAIL_ALIAS_DOMAINS", "is missing", nil, true},
 		{"empty list item", "MAIL_ALIAS_DOMAINS", "holds an empty item", []string{""}, false},
 		{"repeated list item", "MAIL_ALIAS_DOMAINS", "twice", []string{"x.example.org", "x.example.org"}, false},

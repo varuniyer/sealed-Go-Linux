@@ -49,6 +49,7 @@ Then edit these settings in `settings.json`:
 - `SOLOMAIL_MEMORY_MAX` and `DISKEY_MEMORY_MAX` set, in bytes, the `memory.max` of SoloMail's and Diskey's cgroups, past which the kernel ends the service. Keep each above the same server's `GOMEMLIMIT`.
 - `SOLOMAIL_LARGE_MESSAGE_COUNT` sets how many messages of more than 1 MiB SoloMail holds at a time.
 - `DISKEY_REQUEST_SEMAPHORE_BYTES`, at least 64 MiB, and `DISKEY_REPLY_SEMAPHORE_BYTES`, at least 8 MiB, set in bytes how much Diskey holds at a time for large requests and for scan and multi-get replies.
+- `TCPAIR_AGENT_PUBLIC_KEY_SHA256` is the SHA-256, in hexadecimal, of the public key of the one agent that `tcpair` accepts (see [Access](access.md)). The build writes it into the image, so a change takes a commit. The committed hash is that of the key in `~/.config/tcpair-agent` on my laptop VM.
 - `BUILDER_KEY` is the alias of the KMS key that signs the builder image.
 - `REPOSITORY` is the name of this repository's CodeCommit repository.
 - `GITHUB_REPOSITORY` is the GitHub repository, as `<owner>/<name>`, on which each build publishes its release (see [GitHub Releases](architecture.md)).

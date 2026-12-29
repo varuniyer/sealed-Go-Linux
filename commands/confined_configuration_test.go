@@ -30,6 +30,7 @@ func TestConfinedPathListsKeepSecretsFromOtherServices(t *testing.T) {
 		"/var/lib/david":              {"david"},
 		"/var/lib/diskey":             {"diskey"},
 		"/var/lib/report-server":      {"report-server"},
+		"/var/lib/tcpair":             {"tcpair"},
 		"/run/david":                  {"boot-configuration", "david"},
 		"/run/solomail":               {"boot-configuration", "solomail"},
 		"/run/diskey":                 {"boot-configuration", "diskey"},

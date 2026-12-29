@@ -45,3 +45,11 @@ with diskey.Client(name, 7001, "admin", getpass.getpass("Administrative password
 The project then connects with its own name and password. A machine that runs a job reaches Diskey by joining the tailnet, and the tailnet's access rules can limit it to `svc:diskey`.
 
 `diskey backup -from` backs the store up from a machine on the tailnet, as the [Diskey documentation](https://github.com/varuniyer/diskey/blob/main/docs/backup.md#network-backup) describes. It logs in as `backup`, whose password is the administrative password.
+
+**TCPair**: The `tcpair` service, the relay of [TCPair](https://github.com/varuniyer/TCPair), carries SSH from a device outside your tailnet, such as a phone, to a machine behind NAT, such as a laptop. That machine runs `tcpair-agent`, which holds connections open to the VM's TCP port 2223, and the relay pairs each client of the VM's TCP port 2222 with one of them (see [TCPair](hardening.md#services)). TCPair's [Running](https://github.com/varuniyer/TCPair/blob/main/docs/running.md) covers the agent's side, and these steps cover the deployment's:
+
+1. On the machine behind NAT, build the agent and print its hash, as the first step of [Setup of a public relay](https://github.com/varuniyer/TCPair/blob/main/docs/running.md#setup-of-a-public-relay) shows.
+2. Set `TCPAIR_AGENT_PUBLIC_KEY_SHA256` in `settings.json` to that hash, commit, and push. Then run `./vm-resources apply-settings`, which opens both ports in the VM's security group. The push starts a build, and the VM installs its release at the next update check (see [Automatic Updates](architecture.md)).
+3. Read the relay's hash from the VM's console output (see [FAQ](faq.md)). The relay logs it at each start, in a line that ends with `the relay's public key has the SHA-256 <hash>`.
+4. Start the agent with `-relay <DOMAIN>:2223` and that hash, and keep it running.
+5. Point the device's SSH client at `<DOMAIN>`, port 2222. Use public-key authentication, and accept only the host key of the machine behind NAT.
