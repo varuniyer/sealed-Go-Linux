@@ -707,12 +707,30 @@
         "clone": [
           {
             "flags": [
-              "CLONE_VM",
-              "CLONE_FS",
-              "CLONE_FILES",
-              "CLONE_SIGHAND",
-              "CLONE_THREAD",
-              "CLONE_SYSVSEM"
+              331520
+            ]
+          }
+        ],
+        "fcntl": [
+          {
+            "cmd": [
+              "F_GETFD",
+              "F_SETFD",
+              "F_GETFL",
+              "F_SETFL",
+              "F_DUPFD_CLOEXEC",
+              1031
+            ]
+          }
+        ],
+        "madvise": [
+          {
+            "advice": [
+              "MADV_DONTNEED",
+              "MADV_FREE",
+              "MADV_HUGEPAGE",
+              "MADV_NOHUGEPAGE",
+              "MADV_COLLAPSE"
             ]
           }
         ],
@@ -721,6 +739,20 @@
             "prot": [
               "PROT_READ",
               "PROT_WRITE"
+            ]
+          }
+        ],
+        "mprotect": [
+          {
+            "prot": [
+              "PROT_NONE"
+            ]
+          }
+        ],
+        "prctl": [
+          {
+            "option": [
+              "PR_SET_VMA"
             ]
           }
         ]
@@ -743,9 +775,7 @@
         "unix",
         "netlink:route",
         "tcp4",
-        "tcp6",
-        "udp4",
-        "udp6"
+        "udp4"
       ],
       "environment": [
         "TS_NO_LOGS_NO_SUPPORT=true",
