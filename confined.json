@@ -247,7 +247,8 @@
       "write_paths": [
         "/var",
         "/run"
-      ]
+      ],
+      "timeout_seconds": 3600
     }
   ],
   "packet_filter": {
