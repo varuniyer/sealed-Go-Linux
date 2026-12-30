@@ -489,7 +489,10 @@
       "read_paths": [
         "/etc/erofs-verity-image",
         "/proc/cmdline",
-        "/sys",
+        "/sys/class/block",
+        "/sys/block",
+        "/sys/dev/block",
+        "/sys/devices",
         "/dev/erofs-verity-image/disk"
       ],
       "write_paths": [
@@ -538,8 +541,6 @@
         0
       ],
       "allowed_sockets": [
-        "unix",
-        "netlink:route",
         "tcp4",
         "udp4"
       ],
@@ -1071,6 +1072,62 @@
           "allowed_arguments"
         ]
       },
+      "allowed_arguments": {
+        "getsockopt": [
+          {
+            "level": [
+              "SOL_SOCKET"
+            ],
+            "optname": [
+              "SO_TYPE",
+              "SO_ERROR",
+              "SO_PROTOCOL"
+            ]
+          },
+          {
+            "level": [
+              284
+            ],
+            "optname": [
+              1
+            ]
+          }
+        ],
+        "setsockopt": [
+          {
+            "level": [
+              "SOL_SOCKET"
+            ],
+            "optname": [
+              "SO_REUSEADDR",
+              "SO_BROADCAST",
+              "SO_SNDBUF",
+              "SO_RCVBUF",
+              "SO_KEEPALIVE",
+              "SO_LINGER"
+            ]
+          },
+          {
+            "level": [
+              "IPPROTO_TCP"
+            ],
+            "optname": [
+              "TCP_NODELAY",
+              "TCP_KEEPIDLE",
+              "TCP_KEEPINTVL",
+              "TCP_KEEPCNT"
+            ]
+          },
+          {
+            "level": [
+              "IPPROTO_IPV6"
+            ],
+            "optname": [
+              "IPV6_V6ONLY"
+            ]
+          }
+        ]
+      },
       "connect_tcp_ports": [],
       "bind_tcp_ports": [],
       "restart": true,
@@ -1186,6 +1243,115 @@
         "settings": [
           "allowed_system_calls",
           "allowed_arguments"
+        ]
+      },
+      "allowed_arguments": {
+        "clone": [
+          {
+            "flags": [
+              331520
+            ]
+          }
+        ],
+        "getsockopt": [
+          {
+            "level": [
+              "SOL_SOCKET"
+            ],
+            "optname": [
+              "SO_TYPE",
+              "SO_ERROR",
+              "SO_SNDBUF",
+              "SO_RCVBUF",
+              "SO_LINGER",
+              20,
+              21,
+              "SO_PROTOCOL"
+            ]
+          },
+          {
+            "level": [
+              "IPPROTO_TCP"
+            ],
+            "optname": [
+              11
+            ]
+          },
+          {
+            "level": [
+              "IPPROTO_UDP"
+            ],
+            "optname": [
+              103
+            ]
+          },
+          {
+            "level": [
+              284
+            ],
+            "optname": [
+              1
+            ]
+          }
+        ],
+        "mmap": [
+          {
+            "prot": [
+              "PROT_READ",
+              "PROT_WRITE"
+            ]
+          }
+        ],
+        "setsockopt": [
+          {
+            "level": [
+              "IPPROTO_IP"
+            ],
+            "optname": [
+              8,
+              10,
+              13
+            ]
+          },
+          {
+            "level": [
+              "SOL_SOCKET"
+            ],
+            "optname": [
+              "SO_REUSEADDR",
+              "SO_BROADCAST",
+              "SO_SNDBUF",
+              "SO_RCVBUF",
+              "SO_KEEPALIVE",
+              "SO_LINGER",
+              "SO_REUSEPORT",
+              32,
+              33
+            ]
+          },
+          {
+            "level": [
+              "IPPROTO_TCP"
+            ],
+            "optname": [
+              "TCP_NODELAY",
+              "TCP_KEEPIDLE",
+              "TCP_KEEPINTVL",
+              "TCP_KEEPCNT",
+              "TCP_USER_TIMEOUT"
+            ]
+          },
+          {
+            "level": [
+              "IPPROTO_IPV6"
+            ],
+            "optname": [
+              23,
+              "IPV6_V6ONLY",
+              49,
+              66
+            ]
+          }
         ]
       },
       "user_number": 2001,
