@@ -15,8 +15,8 @@ import (
 // selinuxfs is where a step of /etc/confined.json mounts the kernel's SELinux files ahead of load-policy.
 const selinuxfs = "/sys/fs/selinux"
 
-// loadPolicy sets enforcing mode as /etc/selinux/config states, and loads the policy of the newest version that
-// the kernel reads.
+// loadPolicy loads the policy of the newest version that the kernel reads. It fails unless /etc/selinux/config
+// states enforcing mode and the kernel enforces.
 func loadPolicy() bool {
 	const configurationPath = "/etc/selinux/config"
 	configuration, ok := readFile(configurationPath)
@@ -30,13 +30,15 @@ func loadPolicy() bool {
 			values[name] = value
 		}
 	}
-	if values["SELINUXTYPE"] == "" || values["SELINUX"] != "enforcing" && values["SELINUX"] != "permissive" {
-		logLine(configurationPath + " must state SELINUXTYPE and an enforcing or permissive SELINUX.")
+	if values["SELINUXTYPE"] == "" || values["SELINUX"] != "enforcing" {
+		logLine(configurationPath + " must state SELINUXTYPE and an enforcing SELINUX.")
 		return false
 	}
-	// Enforcing mode starts ahead of the load, so a policy that fails to load leaves nothing permitted. A kernel
-	// that enforces already stays so.
-	if values["SELINUX"] == "enforcing" && !writeAtOnce(selinuxfs+"/enforce", "1") {
+	// The kernel is built without permissive mode, so it enforces from its start and refuses every write of this
+	// file. The step fails on a kernel that started in permissive mode. selinuxfs writes the mode as one digit
+	// without a newline (sel_read_enforce of Linux 7.4), so the comparison takes the file's text whole.
+	if enforce, ok := readFile(selinuxfs + "/enforce"); !ok || enforce != "1" {
+		logLine("The kernel leaves SELinux's enforcing mode off.")
 		return false
 	}
 	versionText, ok := readFile(selinuxfs + "/policyvers")
@@ -268,7 +270,7 @@ var listDirectory = func(path string) ([]string, bool) {
 var logLine = func(text string) { os.Stderr.WriteString(text + "\n") }
 
 // writeAtOnce writes the content in one write, which the kernel's files take as one request.
-func writeAtOnce(path string, content string) bool {
+var writeAtOnce = func(path string, content string) bool {
 	file, err := os.OpenFile(path, os.O_WRONLY, 0)
 	if err != nil {
 		logLine(err.Error())

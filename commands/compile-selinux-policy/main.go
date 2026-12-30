@@ -58,6 +58,19 @@ func checkInitLabel(fileContexts string) error {
 	return errors.New("the policy must label /usr/libexec/confined/init init_exec_t")
 }
 
+// enableBooleans returns the text of booleans.conf with each named boolean true. It fails unless the text states
+// the boolean once, so a release that renames one stops the build.
+func enableBooleans(configuration string, names ...string) (string, error) {
+	for _, name := range names {
+		pattern := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(name) + ` = (?:false|true)$`)
+		if count := len(pattern.FindAllString(configuration, -1)); count != 1 {
+			return "", fmt.Errorf("booleans.conf states %s %d times", name, count)
+		}
+		configuration = pattern.ReplaceAllString(configuration, name+" = true")
+	}
+	return configuration, nil
+}
+
 func compile(policyRelease, selinuxRelease string) error {
 	if !regexp.MustCompile(`\A2\.[0-9]{8}\z`).MatchString(policyRelease) || !regexp.MustCompile(`\A[0-9]+\.[0-9]+(\.[0-9]+)?\z`).MatchString(selinuxRelease) {
 		return errors.New(policyRelease + " and " + selinuxRelease + " must name releases")
@@ -128,13 +141,32 @@ func compile(policyRelease, selinuxRelease string) error {
 	// The policy keeps its contexts as text, which vm-setup and mkfs.erofs read.
 	// The options build the policy with multi-category security, as confined.json's labels take, and refuse a
 	// permission that the kernel knows and the policy leaves out.
-	for _, targets := range [][]string{{"conf"}, {"DESTDIR=" + policyDirectory, "policy", "install"}} {
+	makePolicy := func(targets ...string) error {
 		command := exec.Command("make", "-C", policy, "CHECKPOLICY="+filepath.Join(checkpolicy, "checkpolicy"), "SEFCONTEXT_COMPILE=true",
 			"NAME=refpolicy", "TYPE=mcs", "UBAC=n", "MONOLITHIC=y", "SYSTEMD=n", "DISTRO=", "UNK_PERMS=deny")
 		command.Args = append(command.Args, targets...)
-		if err := execute.Run(command); err != nil {
-			return err
-		}
+		return execute.Run(command)
+	}
+	if err := makePolicy("conf"); err != nil {
+		return err
+	}
+	// Under these two booleans the policy denies every domain a policy load, a change of enforcing mode, and a
+	// change to a boolean, init_t included. vm-setup load-policy still loads this policy, because the kernel permits
+	// every access until its first policy loads.
+	booleansFile := filepath.Join(policy, "policy/booleans.conf")
+	booleans, err := os.ReadFile(booleansFile)
+	if err != nil {
+		return err
+	}
+	secured, err := enableBooleans(string(booleans), "secure_mode_policyload", "secure_mode_setbool")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(booleansFile, []byte(secured), 0o644); err != nil {
+		return err
+	}
+	if err := makePolicy("DESTDIR="+policyDirectory, "policy", "install"); err != nil {
+		return err
 	}
 	fileContexts, err := os.ReadFile(policyDirectory + "/etc/selinux/refpolicy/contexts/files/file_contexts")
 	if err != nil {

@@ -33,3 +33,32 @@ func TestCheckInitLabel(t *testing.T) {
 		}
 	}
 }
+
+func TestEnableBooleans(t *testing.T) {
+	// These are lines of the booleans.conf that make conf writes for refpolicy 2.20260922.
+	const configuration = "#\n# Disable kernel module loading.\n# \nsecure_mode_insmod = false\n\n" +
+		"secure_mode_policyload = false\n\nsecure_mode_setbool = true\n\nsecure_mode = false\n"
+	for _, test := range []struct {
+		names []string
+		want  string
+	}{
+		{[]string{"secure_mode_policyload", "secure_mode_setbool"}, "#\n# Disable kernel module loading.\n# \nsecure_mode_insmod = false\n\n" +
+			"secure_mode_policyload = true\n\nsecure_mode_setbool = true\n\nsecure_mode = false\n"},
+		// A name that starts another boolean's name changes its own line alone.
+		{[]string{"secure_mode"}, "#\n# Disable kernel module loading.\n# \nsecure_mode_insmod = false\n\n" +
+			"secure_mode_policyload = false\n\nsecure_mode_setbool = true\n\nsecure_mode = true\n"},
+	} {
+		if got, err := enableBooleans(configuration, test.names...); err != nil || got != test.want {
+			t.Errorf("%q: %q, %v", test.names, got, err)
+		}
+	}
+	for _, refused := range []string{
+		"secure_mode_setbool = false\n",
+		"secure_mode_policyload = false\nsecure_mode_policyload = true\n",
+		"# secure_mode_policyload = false\n",
+	} {
+		if got, err := enableBooleans(refused, "secure_mode_policyload"); err == nil {
+			t.Errorf("%q: %q", refused, got)
+		}
+	}
+}

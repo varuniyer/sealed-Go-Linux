@@ -65,3 +65,30 @@ func TestLoadModules(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadPolicy(t *testing.T) {
+	saved := writeAtOnce
+	t.Cleanup(func() { writeAtOnce = saved })
+	for name, test := range map[string]struct {
+		configuration, enforce string
+		want                   []string
+	}{
+		"an enforcing configuration and kernel": {"SELINUX=enforcing\nSELINUXTYPE=refpolicy\n", "1", []string{selinuxfs + "/load=policy 34"}},
+		"a permissive configuration":            {"SELINUX=permissive\nSELINUXTYPE=refpolicy\n", "1", nil},
+		"a disabled configuration":              {"SELINUX=disabled\nSELINUXTYPE=refpolicy\n", "1", nil},
+		"a permissive kernel":                   {"SELINUX=enforcing\nSELINUXTYPE=refpolicy\n", "0", nil},
+	} {
+		files, logs := installFakeFiles(t)
+		var written []string
+		writeAtOnce = func(path string, content string) bool { written = append(written, path+"="+content); return true }
+		files["/etc/selinux/config"] = test.configuration
+		files[selinuxfs+"/enforce"] = test.enforce
+		files[selinuxfs+"/policyvers"] = "34"
+		for _, version := range []string{"33", "34", "35"} {
+			files["/etc/selinux/refpolicy/policy/policy."+version] = "policy " + version
+		}
+		if loadPolicy() != (test.want != nil) || !slices.Equal(written, test.want) {
+			t.Errorf("%s: wrote %q, logs %q", name, written, *logs)
+		}
+	}
+}
