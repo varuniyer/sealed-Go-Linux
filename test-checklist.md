@@ -26,6 +26,7 @@ Each item names a claim of AGENTS.md and the run or check that settles it.
 - The kernel stage's `make mod2noconfig` passes in the builder's root, where it has run only with Fedora 45's host tools, and the builder's OpenSSL makes the ML-DSA-87 key. The first build must show the kernel stage pass and a `usr/lib/modules/<release>` directory without a `.ko` file.
 - The relink's check of the configuration against kernel/config-fragment passes with kernel.org's toolchain. Its run so far used Fedora's clang and a stand-in linker. The first build must pass the relink.
 - The selinux-policy stage compiles confined.te with its nine `neverallow` lines and sets `secure_mode_policyload` and `secure_mode_setbool` under the builder's tools. The compile ran under Fedora 45's make, m4, gawk, and python3 with checkpolicy 3.12.2 built from its signed source (2026-12-29). The first build must pass the stage.
+- The disk-tools stage runs `erofs-verity-image make-image` and `disk` as PID 1 of its PID namespace, where the tool takes them as commands. The first build must pass both and write the image and the disk.
 
 ## The first release tests
 
