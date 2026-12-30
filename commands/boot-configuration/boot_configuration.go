@@ -146,7 +146,7 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 	}
 	// A VM whose secret store lacks the keys serves diskey to the tailnet alone. fd/4 is the socket of port 7002.
 	var diskeyArguments []string
-	servesJobs := fileExists(stateDirectory + "/diskey-server-keys")
+	servesJobs := fileExists(stateDirectory + "/" + commands.DiskeyServerKeysSecret)
 	if servesJobs {
 		diskeyArguments = []string{"-jobs-listen", "fd/4", "-server-keys", "/run/diskey/server-keys"}
 	}
@@ -184,7 +184,7 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 		giveSecret("dkim-key", commands.SolomailUser, "/run/solomail/dkim-key.pem") &&
 		giveSecret("desec-token", commands.SolomailUser, "/run/solomail/desec-token") &&
 		giveSecret("diskey-admin-password-hash", commands.DiskeyUser, "/run/diskey/admin-password-hash") &&
-		(!servesJobs || giveSecret("diskey-server-keys", commands.DiskeyUser, "/run/diskey/server-keys"))) {
+		(!servesJobs || giveSecret(commands.DiskeyServerKeysSecret, commands.DiskeyUser, "/run/diskey/server-keys"))) {
 		return false
 	}
 	// TailscaleUp needs the key only until the VM has joined, so a boot without one goes on.

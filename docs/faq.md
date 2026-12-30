@@ -55,6 +55,10 @@ Run `./vm-resources change-david-password` from a machine on the tailnet. It cha
 
 Run `./vm-resources change-relay-password`. It gives the IAM user `sealed-go-linux-ses-smtp` a new access key and deletes the old one. It sends the VM the relay password, which SES derives from the new key's secret, through `pending-secrets`. It records the key's ID and reboots the VM. Each run while no relay password is pending makes another key, and a run that stopped sends the pending one.
 
+## How do I replace Diskey's job keys?
+
+Run `./vm-resources change-diskey-job-keys`. It makes new keys, prints the new `job-keys` line, sends the VM the server's half through `pending-secrets`, and reboots the VM. After the reboot Diskey refuses every job that holds an earlier line, so replace the cluster's secret with the new line (see [Access](access.md)). Each run makes new keys.
+
 ## How do I rotate the signing keys?
 
 Reprovision (see [Reprovisioning](reprovisioning.md)), which replaces the Secure Boot, PCR, image, RPM cache, and builder keys and the Secure Boot certificate. A running VM cannot take a new Secure Boot, PCR, or image key: EC2 sets an instance's firmware keys from its AMI at launch, so the firmware would reject a kernel signed with a new Secure Boot key, a release whose TPM policy a new PCR key signed would leave `/var` locked, and the running image holds the image key's public half.

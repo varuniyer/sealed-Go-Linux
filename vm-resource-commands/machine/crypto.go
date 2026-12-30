@@ -3,6 +3,7 @@ package machine
 import (
 	"crypto"
 	"crypto/hmac"
+	"crypto/mldsa"
 	"crypto/pbkdf2"
 	"crypto/rand"
 	"crypto/rsa"
@@ -15,6 +16,15 @@ import (
 
 func NewRSA2048Key() (privatePKCS8 []byte, publicPKIX []byte, ok bool) {
 	return marshalKey(rsa.GenerateKey(rand.Reader, 2048))
+}
+
+// NewMLDSA65Key returns the 32-byte seed that a new key derives from, and its public key.
+func NewMLDSA65Key() (seed []byte, publicKey []byte, ok bool) {
+	key, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
+		return nil, nil, false
+	}
+	return key.Bytes(), key.PublicKey().Bytes(), true
 }
 
 // marshalKey returns key in PKCS #8 and its public half in PKIX, both in DER.

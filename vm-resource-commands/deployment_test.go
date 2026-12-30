@@ -93,6 +93,21 @@ func TestChangeRelayPasswordRotatesTheSESAccessKey(t *testing.T) {
 	}
 }
 
+func TestChangeDiskeyJobKeysSendsTheVMNewKeys(t *testing.T) {
+	account := provisioned(t)
+	earlier := account.storedSecrets["diskey-server-keys"]
+	calls := len(account.aws.Calls)
+	if failure := account.environment().changeDiskeyJobKeys(); failure != "" {
+		t.Fatal(failure)
+	}
+	if order, _ := putValues(account, calls); !slices.Equal(order, []string{"pending-secrets"}) || !slices.Contains(account.writes(calls), "EC2.RebootInstances") {
+		t.Errorf("writes %v", account.writes(calls))
+	}
+	if stored := account.storedSecrets["diskey-server-keys"]; !strings.HasPrefix(earlier, "server-keys ") || !strings.HasPrefix(stored, "server-keys ") || stored == earlier || account.parameter("pending-secrets") != "" {
+		t.Errorf("the VM stored new keys as %v, pending secrets left %q", stored != earlier, account.parameter("pending-secrets"))
+	}
+}
+
 func TestChangeMailPasswordReplacesStalePending(t *testing.T) {
 	account := provisioned(t)
 	stale, failure := addPasswordHash(nil, nil, "mail-password-hash", "stopped run's password")

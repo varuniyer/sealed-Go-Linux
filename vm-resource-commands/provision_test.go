@@ -36,7 +36,7 @@ func TestProvisionCreatesTheDeployment(t *testing.T) {
 	if err := json.Unmarshal([]byte(values["pending-secrets"]), &secrets); err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"boot-request", "david-password-hash", "desec-token", "diskey-admin-password-hash", "dkim-key", "mail-password-hash", "relay-password", "tailscale-auth-key"}; !slices.Equal(slices.Sorted(maps.Keys(secrets)), want) {
+	if want := []string{"boot-request", "david-password-hash", "desec-token", "diskey-admin-password-hash", "diskey-server-keys", "dkim-key", "mail-password-hash", "relay-password", "tailscale-auth-key"}; !slices.Equal(slices.Sorted(maps.Keys(secrets)), want) {
 		t.Errorf("pending secrets %v, want %v", slices.Sorted(maps.Keys(secrets)), want)
 	}
 	if pendingIndex := slices.Index(order, "pending-secrets"); pendingIndex != 0 {

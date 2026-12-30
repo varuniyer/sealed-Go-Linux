@@ -1,6 +1,7 @@
 package resources
 
 import (
+	"commands"
 	"vm-resources/certificates"
 	"vm-resources/machine"
 	"vm-resources/parameters"
@@ -54,6 +55,31 @@ func (env environment) changeDavidPassword() string {
 	return env.changePassword(davidPasswordLabel(s.MailUser), parameters.DavidPasswordHashSecret, parameters.MailPasswordHashSecret, func(password string) (bool, string) {
 		return machine.DavidAccepts("david", s.MailUser, password)
 	})
+}
+
+// addDiskeyServerKeys adds the server's half of new keys for Diskey's port for jobs to secrets, and prints the jobs'
+// half, which the output alone holds. A caller prints it before it sends the VM the other half.
+func addDiskeyServerKeys(secrets []machine.KeyValue) ([]machine.KeyValue, string) {
+	serverKeys, jobKeys, made := certificates.CreateDiskeyJobsPortKeys()
+	if !made {
+		return secrets, "certificates: the keys of diskey's port for jobs could not be made"
+	}
+	machine.WriteStdout(jobKeys + "\n")
+	machine.Log("vm-resources printed the job-keys line, which every job takes as its secret and nothing else stores.")
+	return append(secrets, machine.KeyValue{Key: commands.DiskeyServerKeysSecret, Value: serverKeys}), ""
+}
+
+// changeDiskeyJobKeys gives the VM and the jobs new keys, which ends the access of every holder of the earlier line.
+func (env environment) changeDiskeyJobKeys() string {
+	vmInstanceID, failure := env.requireVM()
+	if failure != "" {
+		return failure
+	}
+	secrets, failure := addDiskeyServerKeys(nil)
+	if failure != "" {
+		return failure
+	}
+	return env.rebootVM(vmInstanceID, secrets)
 }
 
 // smtpUserName names the IAM user whose access key logs solomail in to SES's SMTP interface.

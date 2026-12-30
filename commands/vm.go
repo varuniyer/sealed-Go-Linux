@@ -47,3 +47,7 @@ func ReportAddressOf(domain string) string {
 
 // TailscaleAuthKey is the path where boot-configuration writes the auth key for TailscaleUp.
 const TailscaleAuthKey = "/run/boot-configuration/tailscale-auth-key"
+
+// DiskeyServerKeysSecret names the pending secret that holds the server's half of the keys of diskey's port for jobs.
+// A boot without it leaves the port unserved, so a second spelling of the name would fail silently.
+const DiskeyServerKeysSecret = "diskey-server-keys"

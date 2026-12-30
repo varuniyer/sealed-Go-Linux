@@ -40,6 +40,20 @@ func CreateDKIMKey() (string, string, bool) {
 	return encodePEM("PRIVATE KEY", private), base64.StdEncoding.EncodeToString(public), true
 }
 
+// CreateDiskeyJobsPortKeys returns the lines of the server-keys and job-keys files that "diskey make-job-keys" writes.
+// Each line starts with its file's name and holds the seed of its own key and the SHA-256 of the other end's public key.
+func CreateDiskeyJobsPortKeys() (serverKeys string, jobKeys string, ok bool) {
+	serverSeed, serverPublic, serverMade := machine.NewMLDSA65Key()
+	authoritySeed, authorityPublic, authorityMade := machine.NewMLDSA65Key()
+	if !serverMade || !authorityMade {
+		return "", "", false
+	}
+	line := func(word string, seed []byte, peerPublicKey []byte) string {
+		return word + " " + base64.StdEncoding.EncodeToString(seed) + " " + base64.StdEncoding.EncodeToString(machine.SHA256(peerPublicKey))
+	}
+	return line("server-keys", serverSeed, authorityPublic), line("job-keys", authoritySeed, serverPublic), true
+}
+
 // SESSMTPPassword returns the relay password that SES derives from the secret access key of an IAM user
 // in region, by AWS's documented chain of HMAC-SHA-256 calls over the date 11111111, the region, ses,
 // aws4_request, and SendRawEmail, with version byte 4 before the last digest.

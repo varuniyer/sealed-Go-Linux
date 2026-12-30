@@ -1,11 +1,14 @@
 package certificates
 
 import (
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
+	"strings"
 	"testing"
 )
 
@@ -60,6 +63,35 @@ func TestSecurebootCertificate(t *testing.T) {
 	}
 	if certificate.CheckSignature(certificate.SignatureAlgorithm, certificate.RawTBSCertificate, certificate.Signature) == nil {
 		t.Error("the KMS key's public half verifies the signature, so the signing key was not a discarded one")
+	}
+}
+
+// Each line names its file and holds the seed of its own key and the hash of the key that the other line's seed gives.
+func TestDiskeyJobsPortKeys(t *testing.T) {
+	serverKeys, jobKeys, ok := CreateDiskeyJobsPortKeys()
+	if !ok {
+		t.Fatal("CreateDiskeyJobsPortKeys failed")
+	}
+	parse := func(line, name string) (publicKeyHash, peerHash string) {
+		fields := strings.Split(line, " ")
+		if len(fields) != 3 || fields[0] != name {
+			t.Fatalf("the line of %s holds %d fields and starts with %q", name, len(fields), fields[0])
+		}
+		seed, err := base64.StdEncoding.DecodeString(fields[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		key, err := mldsa.NewPrivateKey(mldsa.MLDSA65(), seed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		hash := sha256.Sum256(key.PublicKey().Bytes())
+		return base64.StdEncoding.EncodeToString(hash[:]), fields[2]
+	}
+	server, serverPeer := parse(serverKeys, "server-keys")
+	authority, authorityPeer := parse(jobKeys, "job-keys")
+	if serverPeer != authority || authorityPeer != server || server == authority {
+		t.Errorf("the lines name the hashes %s and %s for the keys %s and %s", serverPeer, authorityPeer, authority, server)
 	}
 }
 

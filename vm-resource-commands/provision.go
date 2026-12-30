@@ -1,6 +1,7 @@
 package resources
 
 import (
+	"commands"
 	"slices"
 	"strconv"
 	"vm-resources/certificates"
@@ -48,7 +49,7 @@ func (env environment) provision() string {
 			machine.Log("The VM exists, and provision waits until its first boot has stored the boot secrets.")
 			return env.removeBootSecretsOnceStored(vmInstanceID, bootRequest)
 		}
-		machine.Log("The VM exists, so provision changes nothing. Run ./vm-resources apply-settings, change-david-password, change-mail-password, or change-relay-password to change it, or deprovision to remove it (see README).")
+		machine.Log("The VM exists, so provision changes nothing. Run ./vm-resources apply-settings, change-david-password, change-diskey-job-keys, change-mail-password, or change-relay-password to change it, or deprovision to remove it (see README).")
 		return ""
 	}
 	// Each build tests its release before publishing it, and a build whose test lacks either of these publishes nothing.
@@ -366,6 +367,14 @@ func (env environment) provision() string {
 			secrets = append(secrets, machine.KeyValue{Key: parameters.DesecTokenSecret, Value: tokenSecret})
 		}
 		values = append(values, machine.KeyValue{Key: parameters.DesecTokenID, Value: tokenID})
+
+		// A pending server half means that a stopped run printed the jobs' half.
+		if _, keysPending := valueOf(pending, commands.DiskeyServerKeysSecret); !keysPending {
+			secrets, failure = addDiskeyServerKeys(secrets)
+			if failure != "" {
+				return failure
+			}
+		}
 
 		// The pending secrets go first, so every parameter that records a public half or a digest names
 		// a pending secret, which the check of a gone VM above relies on.
