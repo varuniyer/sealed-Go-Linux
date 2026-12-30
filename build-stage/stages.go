@@ -3,6 +3,8 @@ package main
 import (
 	"errors"
 	"path/filepath"
+
+	"commands"
 )
 
 const cgoDisabled = "CGO_ENABLED=0"
@@ -29,6 +31,9 @@ var goToolset = declare(&stage{name: "go-toolset", base: &baseImage{"registry.ac
 var goRelease = declare(&stage{name: "go-release", steps: func(r *stageRoot) {
 	r.from(goToolset)
 	r.copy("/commands/", "commands/")
+	// install-go checks Google's signature with signed-go-build's gpgv package, as build-toolchain does in the stage
+	// that starts from this one.
+	r.copySignedGoBuildPackages("/signed-go-build/", "gpgv")
 	r.copy("/", "google-linux-signing-key.pub", "go-version")
 	r.run("dnf", "install", "-y", "--setopt=install_weak_deps=False", "gnupg2")
 	r.run("go", "-C", "/commands", "run", "./install-go", "/go-version", "/google-linux-signing-key.pub")
@@ -85,10 +90,24 @@ var sourceBuilder = declare(&stage{name: sourceBuilderName, argumentNames: []str
 	r.run("build-toolchain", "native", "/toolchain/sources", "/toolchain/work")
 }})
 
+// copySignedGoBuildPackages copies signed-go-build's module file and the named packages to directory, the place that
+// the go.mod of commands/ or of EROFS-verity-image names. The directory then holds packages alone, which
+// compile-projects passes over.
+func (r *stageRoot) copySignedGoBuildPackages(directory string, packages ...string) {
+	r.copy(directory, "signed-go-build/go.mod")
+	for _, name := range packages {
+		r.copy(directory+name+"/", "signed-go-build/"+name+"/")
+	}
+}
+
 var commandsCompile = declare(&stage{name: "commands-compile", steps: func(r *stageRoot) {
 	r.from(sourceBuilder)
 	r.copyFrom(goRelease, "/go", "/go")
 	r.copy("/commands/", "commands/")
+	// commands/go.mod names EROFS-verity-image as ../../EROFS-verity-image, which from /commands is /EROFS-verity-image.
+	// The build context holds the project's clone at project-sources/erofs-verity-image.
+	r.copy("/EROFS-verity-image/", "project-sources/erofs-verity-image/")
+	r.copySignedGoBuildPackages("/signed-go-build/", "gpgv", "sigv4")
 	// The tests of commands/ read confined.json and selinux/confined.fc beside the module, as in the checkout.
 	r.copy("/", "confined.json")
 	r.copy("/selinux/", "selinux/confined.fc")
@@ -115,8 +134,11 @@ var _ = declare(&stage{name: "projects-compile", argumentNames: []string{"projec
 		}
 		return nil
 	})
-	sources := "project-sources/" + project + "/"
-	r.copy("/"+sources, sources)
+	for _, name := range append([]string{project}, commands.LibraryProjects...) {
+		sources := "project-sources/" + name + "/"
+		r.copy("/"+sources, sources)
+	}
+	r.copySignedGoBuildPackages("/project-sources/signed-go-build/", "sigv4")
 	r.copyFrom(commandsCompile, "/usr/local/bin/", "/usr/local/bin/compile-projects")
 	r.disconnected = true
 	r.run("compile-projects")
@@ -212,7 +234,9 @@ var confinedConfiguration = declare(&stage{name: "confined-configuration", steps
 	r.from(sourceBuilder)
 	r.copyFrom(goRelease, "/go", "/go")
 	r.copy("/sources/project-sources/", "project-sources/")
+	r.copySignedGoBuildPackages("/sources/project-sources/signed-go-build/", "sigv4")
 	r.copy("/sources/commands/", "commands/")
+	r.copySignedGoBuildPackages("/signed-go-build/", "sigv4")
 	r.copy("/sources/caddy-binary/", "caddy-binary/caddy-system-calls.list")
 	r.copy("/sources/", "confined.json", "settings.json")
 	r.copyFrom(commandsCompile, "/usr/local/bin/", "/usr/local/bin/generate-confined-configuration")

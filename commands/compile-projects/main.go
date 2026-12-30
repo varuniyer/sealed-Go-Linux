@@ -1,6 +1,6 @@
 // Command compile-projects compiles each project of /project-sources into /build/<project>, in the projects-compile
 // stage. A server's module stands at its project's root, and an init's in the project's init/. A root module of library
-// packages alone, such as one that holds the project's check, compiles to nothing.
+// packages alone, such as one that holds the project's check or one of commands.LibraryProjects, compiles to nothing.
 package main
 
 import (
@@ -19,8 +19,8 @@ var (
 	buildDirectory   = "/build"
 )
 
-// goBuild compiles with the go-release stage's Go. The servers and the init import only Go's standard library, so the
-// compile runs with module downloads off.
+// goBuild compiles with the go-release stage's Go. The servers and the init import only Go's standard library and the
+// library projects beside them, so the compile runs with module downloads off.
 func goBuild(directory string, arguments ...string) error {
 	command := exec.Command("/go/bin/go", append([]string{"build"}, arguments...)...)
 	command.Dir = directory

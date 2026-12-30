@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"commands/execute"
@@ -25,6 +26,16 @@ func TestRunChecksReportsEachFailure(t *testing.T) {
 				return errors.New("exit status 1")
 			}
 		case command.Args[0] == "cp":
+			project := filepath.Base(command.Args[len(command.Args)-1])
+			want := map[string]string{
+				"confined":            "cp -a confined DNS-01-certificates Go-CI-checks PBKDF2-passwords /root/signed-go-build ",
+				"david":               "cp -a david DNS-01-certificates Go-CI-checks PBKDF2-passwords /root/signed-go-build ",
+				"solomail":            "cp -a solomail DNS-01-certificates Go-CI-checks PBKDF2-passwords /root/signed-go-build ",
+				"DNS-01-certificates": "cp -a DNS-01-certificates Go-CI-checks PBKDF2-passwords /root/signed-go-build ",
+			}[project] + filepath.Join(checksDirectory, project) + "/"
+			if strings.Join(command.Args, " ") != want {
+				t.Errorf("%s was copied with %q", project, command.Args)
+			}
 		default:
 			if project := filepath.Base(command.Dir); command.Args[0] != filepath.Join(checksDirectory, project+".check") {
 				t.Errorf("%s ran %q", project, command.Args[0])
@@ -36,7 +47,7 @@ func TestRunChecksReportsEachFailure(t *testing.T) {
 		}
 		return nil
 	}
-	err := runChecks(context.Background(), []string{"confined", "david", "solomail"})
+	err := runChecks(context.Background(), []string{"confined", "david", "solomail", "DNS-01-certificates"})
 	if err == nil || err.Error() != "The checks of david solomail failed." {
 		t.Errorf("runChecks = %v", err)
 	}

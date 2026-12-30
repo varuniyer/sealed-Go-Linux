@@ -188,8 +188,9 @@ func TestStoreNeverReplacesAnEntry(t *testing.T) {
 	}
 }
 
-// verdictHash is the SHA-256 of "go1.27.5\nc0ffee\n", the Go release and the commit of the build's clone.
-const verdictHash = "696b93642a6791f64345aebae34ef5d695c21dc549404dba7feae5c266a60e5e"
+// verdictHash is the SHA-256 of "go1.27.5\nc0ffee\nc0ffee\n", the Go release and the commits of the build's clone
+// and of signed-go-build's.
+const verdictHash = "625961b38a7cbdfb7dd64e810c5cab9a1a5410e58cdaafbfa20e0c5489b554c2"
 
 func TestWaitForVerdict(t *testing.T) {
 	for name, test := range map[string]struct {

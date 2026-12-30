@@ -61,7 +61,7 @@ func (b *build) terminateOlderBuilds() error {
 // the sources that this build holds.
 func (b *build) waitForVerdict() error {
 	var commits []string
-	for _, clone := range append([]string{"."}, projectClones()...) {
+	for _, clone := range sources.Clones(projectClones()) {
 		commit, err := headCommit(clone)
 		if err != nil {
 			return err
@@ -144,7 +144,7 @@ func (b *build) writeDisk() (string, error) {
 }
 
 func (b *build) buildAndPublish() error {
-	if err := run("cp", "-r", "/root/website", "/root/"+projectSourcesDirectory, "."); err != nil {
+	if err := run("cp", "-r", "/root/website", "/root/"+projectSourcesDirectory, sources.SignedGoBuildClone, "."); err != nil {
 		return err
 	}
 	if err := b.writeTreeConfiguration(); err != nil {

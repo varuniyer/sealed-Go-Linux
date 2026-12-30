@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"commands"
 	"commands/buildstage"
 	"commands/fetch"
+	"commands/sources"
 )
 
 // The compiles of the projects and of Caddy fill these directories.
@@ -79,8 +81,8 @@ func (c *cache) compileProgram(entry, target, buildDirectory, destination string
 }
 
 // compilePrograms fills project-binaries/ with each project's programs, and caddy-binary/ with Caddy and its
-// system call list. A Go program holds its compiler and modules, and go.sum pins the modules, so each project's
-// commit, the Go release, and compile-projects' sources make its key.
+// system call list. A project's key hashes its commit, the library projects' and signed-go-build's commits, the Go
+// release, and compile-projects' sources, because go.sum pins every other module that a program holds.
 func (b *build) compilePrograms(rpmCache *cache) error {
 	for _, directory := range []string{projectBinaries, caddyBinary} {
 		if err := os.Mkdir(directory, 0o755); err != nil {
@@ -91,14 +93,33 @@ func (b *build) compilePrograms(rpmCache *cache) error {
 	if err != nil {
 		return err
 	}
+	var libraryCommits string
+	for _, library := range commands.LibraryProjects {
+		commit, err := headCommit(projectSourcesDirectory + "/" + library)
+		if err != nil {
+			return err
+		}
+		fmt.Println(library, "is at commit", commit)
+		libraryCommits += commit + "\n"
+	}
+	// A project's stage takes signed-go-build's sigv4 package beside the library projects.
+	signedGoBuildCommit, err := headCommit(sources.SignedGoBuildClone)
+	if err != nil {
+		return err
+	}
+	fmt.Println("signed-go-build is at commit", signedGoBuildCommit)
 	for _, clone := range projectClones() {
 		project := filepath.Base(clone)
+		// A library project compiles into the programs of the projects that import it.
+		if slices.Contains(commands.LibraryProjects, project) {
+			continue
+		}
 		commit, err := headCommit(clone)
 		if err != nil {
 			return err
 		}
 		fmt.Println(project, "is at commit", commit)
-		keyHash, err := fileHash(commit + "\n" + b.goVersion + "\n" + compileHash)
+		keyHash, err := fileHash(commit + "\n" + libraryCommits + signedGoBuildCommit + "\n" + b.goVersion + "\n" + compileHash)
 		if err != nil {
 			return err
 		}

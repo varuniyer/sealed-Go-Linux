@@ -24,7 +24,7 @@ const projectSources = "/root/project-sources"
 var checksDirectory = "/root/checks"
 
 // runChecks runs the projects' checks at the same time and prints each one's log. The checks may change their clones,
-// so each takes its own copy.
+// so each takes its own copy, with a copy of each library project and of signed-go-build beside it.
 func runChecks(ctx context.Context, clones []string) error {
 	// A return before the last wait ends the checks that run.
 	ctx, cancel := context.WithCancel(ctx)
@@ -37,7 +37,13 @@ func runChecks(ctx context.Context, clones []string) error {
 		if err := os.MkdirAll(directory, 0o755); err != nil {
 			return err
 		}
-		if err := execute.Run(exec.Command("cp", "-a", clone, directory+"/")); err != nil {
+		copied := []string{"-a", clone}
+		for _, library := range commands.LibraryProjects {
+			if library != project {
+				copied = append(copied, filepath.Join(filepath.Dir(clone), library))
+			}
+		}
+		if err := execute.Run(exec.Command("cp", append(copied, sources.SignedGoBuildClone, directory+"/")...)); err != nil {
 			return err
 		}
 		projects[i], logFiles[i] = project, directory+".log"
@@ -113,7 +119,7 @@ func test(ctx context.Context, arguments []string) (failure error) {
 		return err
 	}
 	var commits []string
-	for _, clone := range append([]string{"."}, clones...) {
+	for _, clone := range sources.Clones(clones) {
 		commit, err := execute.Output(exec.Command("git", "-C", clone, "rev-parse", "HEAD"))
 		if err != nil {
 			return err

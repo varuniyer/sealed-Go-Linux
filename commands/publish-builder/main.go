@@ -24,6 +24,7 @@ import (
 	"commands/buildstage"
 	"commands/codecommit"
 	"commands/execute"
+	"commands/sources"
 )
 
 var clone = codecommit.Clone
@@ -56,10 +57,14 @@ func publish(ctx context.Context, region string, repositories []string) error {
 	}
 	goCommand := execute.GoDirectory + "/go"
 	for _, commandLine := range append(buildstage.CompileCommands(goCommand, "/root/project-sources/confined"),
-		[]string{goCommand, "-C", "/root/signed-go-build", "build", "-o", "/usr/local/bin/signed-go-build", "."}) {
+		[]string{goCommand, "-C", sources.SignedGoBuildClone, "build", "-o", "/usr/local/bin/signed-go-build", "."}) {
 		if err := execute.Run(exec.CommandContext(ctx, commandLine[0], commandLine[1:]...)); err != nil {
 			return err
 		}
+	}
+	// The stages copy signed-go-build's packages from the build context.
+	if err := execute.Run(exec.CommandContext(ctx, "cp", "-r", sources.SignedGoBuildClone, ".")); err != nil {
+		return err
 	}
 	output := func(commandLine ...string) (string, error) {
 		return execute.TrimmedOutput(exec.CommandContext(ctx, commandLine[0], commandLine[1:]...))
