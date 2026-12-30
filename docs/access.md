@@ -1,6 +1,6 @@
 # Access
 
-The VM's mail, calendar, contact, file, and key-value services answer only machines of your tailnet. Each server is a [Tailscale Service](https://tailscale.com/kb/1552/tailscale-services) with its own MagicDNS name. Install Tailscale on each device and sign it in to the tailnet. The tailnet's access rules decide which machines reach which of these names and ports:
+The VM's mail, calendar, contact, file, and key-value services answer only machines of your tailnet, apart from Diskey's port for jobs, which this page's Jobs paragraphs describe. Each server is a [Tailscale Service](https://tailscale.com/kb/1552/tailscale-services) with its own MagicDNS name. Install Tailscale on each device and sign it in to the tailnet. The tailnet's access rules decide which machines reach which of these names and ports:
 
 | Name | Port | Serves | TLS ends in |
 | --- | --- | --- | --- |
@@ -42,9 +42,17 @@ authorities = ssl.get_default_verify_paths().cafile
 with diskey.Client(name, 7001, "admin", getpass.getpass("Administrative password: "), ca_file=authorities) as admin:
     admin.set_credential("example", getpass.getpass("New password of example: "))
 ```
-The project then connects with its own name and password. A machine that runs a job reaches Diskey by joining the tailnet, and the tailnet's access rules can limit it to `svc:diskey`.
+The project then connects with its own name and password.
 
 `diskey backup -from` backs the store up from a machine on the tailnet, as the [Diskey documentation](https://github.com/varuniyer/Diskey/blob/main/docs/backup.md#network-backup) describes. It logs in as `backup`, whose password is the administrative password.
+
+**Jobs**: A batch job on a machine outside the tailnet, such as a Kubernetes pod or a Slurm job, reaches Diskey on the VM's TCP port 7002 (see [Diskey](hardening.md#services)). `./vm-resources provision` prints one line that starts with `job-keys`, which every job takes as its secret. Only the command's output holds that line, so store it as the cluster's secret when it appears. A run that prints a line and then stops can print another on its next run, and the last line printed is the one that works.
+
+In each job, write the line to a file and start Diskey's forwarder beside the job's program:
+```bash
+diskey forward -server <DOMAIN>:7002 -job-keys job-keys -listen 127.0.0.1:7001 &
+```
+The program then connects to 127.0.0.1 on port 7001 with its project's name and password, over plain TCP that stays inside the job's machine. Each job holds one connection. Diskey's [Jobs](https://github.com/varuniyer/Diskey/blob/main/docs/server.md#jobs) states how the forwarder logs in, and its [Limits](https://github.com/varuniyer/Diskey/blob/main/docs/limits.md#server) how many jobs the server admits.
 
 **TCPair**: The `tcpair` service, the relay of [TCPair](https://github.com/varuniyer/TCPair), carries SSH from a device outside your tailnet, such as a phone, to a machine behind NAT, such as a laptop. That machine runs `tcpair-agent`, which holds connections open to the VM's TCP port 2223, and the relay pairs each client of the VM's TCP port 2222 with one of them (see [TCPair](hardening.md#services)). TCPair's [Running](https://github.com/varuniyer/TCPair/blob/main/docs/running.md) covers the agent's side, and these steps cover the deployment's:
 
