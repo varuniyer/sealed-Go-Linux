@@ -129,6 +129,7 @@ Each item names a finding of the 2026-12-29 audit that waits on a decision or a 
 Each item is a change that an agent of the 2026-12-29 fix pass proposed. Each is undecided and stays outside the tree.
 
 - The kernel could be built without `CONFIG_MODULES`, since it holds each driver as built-in code and `nomodule` refuses every load. build-kernel's `make modules` and `modules_install`, build-image's test for a directory under usr/lib/modules, and `vm-setup load-modules` would change with it.
+- build-image could stop a release whose kernel-command-line lacks `nomodule`. The kernel refuses a module that a holder of the module signing key signs only under that argument, and build-image reads the file without a check for it.
 - confined could drop the `packet:ipv4` kind of `allowed_sockets`, under which a service with `CAP_NET_RAW` binds a packet socket to every protocol. dhcp-client was its one user.
 - confined could add its `personality` rule to every filter that refuses executable mappings. A service that disables `system_call_filter` and omits its list has that refusal without the rule, so `personality(READ_IMPLIES_EXEC)` passes there. Every service of confined.json keeps the filter.
 - confined's `resolve` could walk a listed path by directory descriptor. It reads a link's owner and then the link's target by path, so the owner of a directory could swap a component between the two calls, and its owner rule already refuses every link in such a directory.
