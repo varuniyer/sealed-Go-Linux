@@ -42,10 +42,16 @@ func TestProvisionCreatesTheDeployment(t *testing.T) {
 	if pendingIndex := slices.Index(order, "pending-secrets"); pendingIndex != 0 {
 		t.Errorf("pending-secrets is written at %d, after another parameter", pendingIndex)
 	}
-	for key, password := range map[string]string{"mail-password-hash": "mail password", "david-password-hash": "mail password", "diskey-admin-password-hash": "diskey password"} {
+	if want := []string{"Mail password for mailbox@example.org", "DAVid password for mailbox", "diskey administrative password", "Tailscale one-time auth key", "deSEC token-management token"}; !slices.Equal(account.prompts, want) {
+		t.Errorf("provision asked %v, want %v", account.prompts, want)
+	}
+	for key, password := range map[string]string{"mail-password-hash": "mail password", "david-password-hash": "david password", "diskey-admin-password-hash": "diskey password"} {
 		if !hashMatches(t, secrets, key, password) {
 			t.Errorf("%s does not match its password", key)
 		}
+	}
+	if hashMatches(t, secrets, "david-password-hash", "mail password") || hashMatches(t, secrets, "mail-password-hash", "david password") {
+		t.Error("the mail password and david's password share a hash")
 	}
 	if !strings.HasPrefix(secrets["mail-password-hash"], "$pbkdf2-sha256$i=600000$") || !strings.HasPrefix(secrets["david-password-hash"], "pbkdf2-sha256$600000$") ||
 		!strings.HasPrefix(secrets["diskey-admin-password-hash"], "pbkdf2-sha256$600000$") || secrets["tailscale-auth-key"] != "tskey-auth-fake" {
@@ -248,6 +254,26 @@ func TestProvisionKeepsWaitingForAnEarlierBuildWithoutDescribingItsExecution(t *
 	}
 	if failure := account.environment().provision(); failure != "" || polls != 4 || !slices.Contains(account.writes(0), "EC2.RunInstances") {
 		t.Errorf("provision returned %q, polled for a VM AMI %d times, wrote %v", failure, polls, account.writes(0))
+	}
+}
+
+// provision asks again when the typed DAVid password equals the mail password, and writes nothing
+// before the one that differs.
+func TestProvisionRefusesTheMailPasswordForDavid(t *testing.T) {
+	account := newFakeAccount(t)
+	account.firstAnswers = map[string]string{"DAVid password for mailbox": "mail password"}
+	if failure := account.environment().provision(); failure != "" {
+		t.Fatal(failure)
+	}
+	if want := []string{"Mail password for mailbox@example.org", "DAVid password for mailbox", "DAVid password for mailbox", "diskey administrative password", "Tailscale one-time auth key", "deSEC token-management token"}; !slices.Equal(account.prompts, want) {
+		t.Errorf("provision asked %v, want %v", account.prompts, want)
+	}
+	if !hashMatches(t, account.storedSecrets, "david-password-hash", "david password") || !hashMatches(t, account.storedSecrets, "mail-password-hash", "mail password") {
+		t.Errorf("the VM stored %v", account.storedSecrets)
+	}
+	calls, prompts := len(account.aws.Calls), len(account.prompts)
+	if failure := account.environment().provision(); failure != "" || len(account.writes(calls)) != 0 || len(account.prompts) != prompts {
+		t.Errorf("the rerun gave %q, wrote %v, and asked %v", failure, account.writes(calls), account.prompts[prompts:])
 	}
 }
 

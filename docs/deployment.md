@@ -1,6 +1,6 @@
 # Deployment & Configuration
 
-Under `/sealed-go-linux-vm/` in Parameter Store, `./vm-resources provision` records the primary domain, website and mail alias domains, ACME email address, MTA-STS mode and maximum age, mail user, DKIM selector and public key, relay username and host, and deSEC token ID. It sends the secrets in the encrypted `pending-secrets` parameter: the hashes of the mail and Diskey administrative passwords, the DKIM private key, the relay password, the VM's deSEC token, the Tailscale auth key, and a boot request token. The command removes `pending-secrets` once the VM has stored it (see [Verify the First Boot](#4-verify-the-first-boot) and [Secret Handling](hardening.md#secrets)).
+Under `/sealed-go-linux-vm/` in Parameter Store, `./vm-resources provision` records the primary domain, website and mail alias domains, ACME email address, MTA-STS mode and maximum age, mail user, DKIM selector and public key, relay username and host, and deSEC token ID. It sends the secrets in the encrypted `pending-secrets` parameter: the hashes of the mail password, the DAVid password, and Diskey's administrative password, the DKIM private key, the relay password, the VM's deSEC token, the Tailscale auth key, and a boot request token. The command removes `pending-secrets` once the VM has stored it (see [Verify the First Boot](#4-verify-the-first-boot) and [Secret Handling](hardening.md#secrets)).
 
 ## 1. Prepare the Machine, Accounts, and Settings
 
@@ -66,12 +66,13 @@ export AWS_DEFAULT_REGION
 ```
 
 `./vm-resources provision` prompts for these secrets without echoing them, in this order:
-- SoloMail and DAVid both check the mail password.
+- SoloMail checks the mail password.
+- DAVid checks the DAVid password, under the user name `MAIL_USER`.
 - The administrative password is Diskey's.
 - The auth key is Tailscale's, for one use.
 - The command sends the deSEC token-management token only to deSEC.
 
-Each password holds printable ASCII alone. The command hashes each with PBKDF2-HMAC-SHA-256 at 600,000 iterations, so only the hashes reach Parameter Store. The commands hold each secret and password hash in their own memory and send it only inside a request, in its body or its Authorization header, so it stays out of argv, the environment, shell history, and local disk.
+Each password holds printable ASCII alone. The mail password and the DAVid password must differ, so the command asks again when the typed DAVid password equals the mail password. The command hashes each with PBKDF2-HMAC-SHA-256 at 600,000 iterations, so only the hashes reach Parameter Store. The commands hold each secret and password hash in their own memory and send it only inside a request, in its body or its Authorization header, so it stays out of argv, the environment, shell history, and local disk.
 
 Commit the edited settings, then create this repository's, the website's, the seven projects', and signed-go-build's CodeCommit repositories and push `main` to each before you provision. `./vm-resources create-codecommit-repositories` creates the ones that are missing, outside the stack, so deleting the stack leaves them. A push before the stack exists starts no build.
 

@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"vm-resources/machine"
+	"vm-resources/settings"
 )
 
 func useRunAccount(t *testing.T, account *fakeAccount) {
@@ -142,6 +143,27 @@ func TestRunStoresEachReleaseTestTailscaleKey(t *testing.T) {
 		if status := Run([]string{command}); status != 0 || account.parameters[name].value != command {
 			t.Fatalf("%s returned %d, stored %q", command, status, account.parameters[name].value)
 		}
+	}
+}
+
+func TestRunChangesTheDavidPasswordAlone(t *testing.T) {
+	account := newFakeAccount(t)
+	useRunAccount(t, account)
+	loaded, failure := settings.Load("settings.json")
+	if failure != "" {
+		t.Fatal(failure)
+	}
+	account.settings.MailUser = loaded.MailUser
+	account.answers["DAVid password for "+loaded.MailUser] = "david password"
+	account.instances = []*fakeInstance{{id: "i-existing", name: "sealed-go-linux-vm", state: "running"}}
+	account.storedSecrets = map[string]string{}
+	if status := Run([]string{"change-david-password"}); status != 0 || !hashMatches(t, account.storedSecrets, "david-password-hash", "david password") ||
+		!slices.Equal(slices.Sorted(maps.Keys(account.storedSecrets)), []string{"boot-request", "david-password-hash"}) || account.parameter("pending-secrets") != "" {
+		t.Fatalf("change-david-password returned %d, the VM stored %v, pending %q", status, account.storedSecrets, account.parameter("pending-secrets"))
+	}
+	calls := len(account.aws.Calls)
+	if status := Run([]string{"change-david-password"}); status != 0 || len(account.writes(calls)) != 0 {
+		t.Errorf("the rerun returned %d and wrote %v", status, account.writes(calls))
 	}
 }
 

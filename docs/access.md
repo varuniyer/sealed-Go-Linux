@@ -16,11 +16,11 @@ Every certificate comes from Let's Encrypt through Tailscale, so clients trust i
 
 **Mail reports**: Open `https://solomail.<TAILNET>.ts.net/` to see the report page of the DMARC and TLS reports that other mail servers sent about your domains. SoloMail's documentation covers [what the report page shows and what to do about each result](https://github.com/varuniyer/SoloMail/blob/main/docs/reports.md).
 
-**Calendars and contacts**: Give a CalDAV or CardDAV client the address `https://david.<TAILNET>.ts.net/`, the user name `MAIL_USER`, and the mail password.
+**Calendars and contacts**: Give a CalDAV or CardDAV client the address `https://david.<TAILNET>.ts.net/`, the user name `MAIL_USER`, and the DAVid password.
 
 **Files**: DAVid serves a tree of files under `/files/`. Configure two `rclone` remotes:
 
-- The `david-webdav` remote has `type = webdav`, `vendor = other`, and `url = https://david.<TAILNET>.ts.net/files`, and it uses `MAIL_USER` and the mail password.
+- The `david-webdav` remote has `type = webdav`, `vendor = other`, and `url = https://david.<TAILNET>.ts.net/files`, and it uses `MAIL_USER` and the DAVid password.
 - The `webdav` remote has `type = crypt` and `remote = david-webdav:`, and it uses the password and the salt password (`password2`) that `rclone config` prompts for. Crypt encrypts each file's contents and name before the upload, and only these two passwords decrypt them, so keep a copy of both off the device that runs rclone.
 
 Then access it via:

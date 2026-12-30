@@ -41,6 +41,7 @@ func noArguments(method func(environment) string) func([]string) string {
 // dispatches by.
 var commandTable = []command{
 	{name: "apply-settings", summary: "Make the running deployment match settings.json and infrastructure.yaml, and reboot the VM when it writes a parameter that differed", run: noArguments(environment.applySettings)},
+	{name: "change-david-password", summary: "Send the VM a new DAVid password, and reboot it", run: noArguments(environment.changeDavidPassword)},
 	{name: "change-mail-password", summary: "Send the VM a new mail password, and reboot it", run: noArguments(environment.changeMailPassword)},
 	{name: "change-relay-password", summary: "Give the VM a new SES login, and reboot it", run: noArguments(environment.changeRelayPassword)},
 	{name: "create-codecommit-repositories", summary: "Create this repository's, the website's, and the projects' CodeCommit repositories", run: func(arguments []string) string {
@@ -168,7 +169,7 @@ var commandTable = []command{
 			}
 		}
 		if !stored {
-			return "the VM's console output holds no line from a boot that stored the boot secrets. Run again the command that stopped: provision waits for the VM's first boot, and change-mail-password and change-relay-password reboot the VM and remove them after its next boot (see README)"
+			return "the VM's console output holds no line from a boot that stored the boot secrets. Run again the command that stopped: provision waits for the VM's first boot, and change-david-password, change-mail-password, and change-relay-password reboot the VM and remove them after its next boot (see README)"
 		}
 		return parameters.Delete(path, []string{parameters.PendingSecrets})
 	})},

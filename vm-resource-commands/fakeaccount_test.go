@@ -113,8 +113,10 @@ type fakeAccount struct {
 	console         string
 	storedSecrets   map[string]string
 	answers         map[string]string
+	firstAnswers    map[string]string
 	prompts         []string
 	mailAccepted    bool
+	logins          []string
 	nextID          int
 }
 
@@ -145,6 +147,7 @@ func newFakeAccount(t *testing.T) *fakeAccount {
 			"diskey administrative password":           "diskey password",
 			"Tailscale one-time auth key":              "tskey-auth-fake",
 			"Mail password for mailbox@example.org":    "mail password",
+			"DAVid password for mailbox":               "david password",
 			"deSEC token-management token":             desecfake.TokenManagementToken,
 			"Type sealed-Go-Linux to delete all of it": "sealed-Go-Linux",
 		},
@@ -165,22 +168,33 @@ func (account *fakeAccount) boot() {
 	}
 }
 
-// environment installs machine's test hooks over the fake account and returns the commands'
-// environment. Its prompts answer from answers, and its mail server accepts a password while
-// mailAccepted is set.
+// environment installs machine's test hooks over the fake account and returns the commands' environment. Its
+// prompts answer from answers, after one answer from firstAnswers for a label that it holds. Its mail server
+// accepts a password while mailAccepted is set, and its DAVid accepts the password whose hash the VM stored.
 func (account *fakeAccount) environment() environment {
 	account.t.Cleanup(machine.UseAWSConfig(account.aws.Config()))
 	machine.UsePauseUnit(time.Millisecond)
 	machine.UseLog(testWriter{account.t})
 	machine.UseTerminal(func(label string, _ bool) (string, string) {
 		account.prompts = append(account.prompts, label)
+		if first, found := account.firstAnswers[label]; found {
+			delete(account.firstAnswers, label)
+			return first, ""
+		}
 		value, found := account.answers[label]
 		if !found {
 			account.t.Fatalf("an unexpected prompt %q", label)
 		}
 		return value, ""
 	})
-	machine.UseMail(func(string, string, string) bool { return account.mailAccepted })
+	machine.UseMail(func(host string, _ string, _ string) bool {
+		account.logins = append(account.logins, host)
+		return account.mailAccepted
+	})
+	machine.UseDavid(func(host string, user string, password string) bool {
+		account.logins = append(account.logins, host)
+		return user == account.settings.MailUser && hashMatches(account.t, account.storedSecrets, "david-password-hash", password)
+	})
 	return environment{settings: account.settings, desecAPI: account.desec.URL}
 }
 

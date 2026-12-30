@@ -48,7 +48,7 @@ func (env environment) provision() string {
 			machine.Log("The VM exists, and provision waits until its first boot has stored the boot secrets.")
 			return env.removeBootSecretsOnceStored(vmInstanceID, bootRequest)
 		}
-		machine.Log("The VM exists, so provision changes nothing. Run ./vm-resources apply-settings, change-mail-password, or change-relay-password to change it, or deprovision to remove it (see README).")
+		machine.Log("The VM exists, so provision changes nothing. Run ./vm-resources apply-settings, change-david-password, change-mail-password, or change-relay-password to change it, or deprovision to remove it (see README).")
 		return ""
 	}
 	// Each build tests its release before publishing it, and a build whose test lacks either of these publishes nothing.
@@ -152,7 +152,11 @@ func (env environment) provision() string {
 			s.BuildParameterPath + s.BuilderDigestParameter + " (see README)"
 	}
 
-	mailPassword, failure := prompt.ReadPassword("Mail password for " + s.MailUser + "@" + s.Domain)
+	mailPassword, failure := prompt.ReadPassword(mailPasswordLabel(s.MailUser, s.Domain))
+	if failure != "" {
+		return failure
+	}
+	davidPassword, failure := readDistinctPassword(davidPasswordLabel(s.MailUser), func(password string) bool { return password == mailPassword })
 	if failure != "" {
 		return failure
 	}
@@ -176,15 +180,15 @@ func (env environment) provision() string {
 			return failure
 		}
 		secrets := []machine.KeyValue{request, {Key: parameters.TailscaleAuthKeySecret, Value: authKey}}
-		for _, key := range mailPasswordHashSecrets {
-			secrets, failure = addPasswordHash(secrets, pending, key, mailPassword)
+		for _, hashed := range []struct{ secret, password string }{
+			{parameters.MailPasswordHashSecret, mailPassword},
+			{parameters.DavidPasswordHashSecret, davidPassword},
+			{parameters.DiskeyPasswordHashSecret, diskeyPassword},
+		} {
+			secrets, failure = addPasswordHash(secrets, pending, hashed.secret, hashed.password)
 			if failure != "" {
 				return failure
 			}
-		}
-		secrets, failure = addPasswordHash(secrets, pending, parameters.DiskeyPasswordHashSecret, diskeyPassword)
-		if failure != "" {
-			return failure
 		}
 		var values []machine.KeyValue
 

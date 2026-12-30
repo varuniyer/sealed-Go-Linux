@@ -1,46 +1,59 @@
 package resources
 
 import (
-	"slices"
 	"vm-resources/certificates"
 	"vm-resources/machine"
 	"vm-resources/parameters"
-	"vm-resources/prompt"
 )
 
-// changeMailPassword sends the VM new hashes of the mail password and reboots it, unless the VM's
-// solomail accepts the password and no hash is pending. A pending hash still takes a reboot.
-func (env environment) changeMailPassword() string {
-	s := env.settings
+// changePassword sends the VM a new hash, under key, of the password typed at label and reboots
+// it, unless accepts reports that the VM's server takes it and no hash is pending under key. It
+// asks again for a password whose hash is pending under otherKey, the other server's.
+func (env environment) changePassword(label string, key string, otherKey string, accepts func(password string) (bool, string)) string {
 	vmInstanceID, failure := env.requireVM()
 	if failure != "" {
 		return failure
 	}
-	password, failure := prompt.ReadPassword("Mail password for " + s.MailUser + "@" + s.Domain)
+	pending, failure := parameters.FetchPendingSecrets(env.settings.VMParameterPath)
 	if failure != "" {
 		return failure
 	}
-	pending, failure := parameters.FetchPendingSecrets(s.VMParameterPath)
+	// The VM alone holds a stored hash, and a password goes only to its own server, so a pending
+	// hash is all of the other password that the command can compare.
+	password, failure := readDistinctPassword(label, func(password string) bool {
+		otherHash, otherPending := valueOf(pending, otherKey)
+		return otherPending && isHashOf(otherHash, password)
+	})
 	if failure != "" {
 		return failure
 	}
-	if !slices.ContainsFunc(mailPasswordHashSecrets, func(key string) bool {
-		_, found := valueOf(pending, key)
-		return found
-	}) {
-		accepted, failure := machine.MailAccepts("solomail", s.MailUser, password)
+	if _, hashPending := valueOf(pending, key); !hashPending {
+		accepted, failure := accepts(password)
 		if failure != "" || accepted {
 			return failure
 		}
 	}
-	var secrets []machine.KeyValue
-	for _, key := range mailPasswordHashSecrets {
-		secrets, failure = addPasswordHash(secrets, pending, key, password)
-		if failure != "" {
-			return failure
-		}
+	secrets, failure := addPasswordHash(nil, pending, key, password)
+	if failure != "" {
+		return failure
 	}
 	return env.rebootVM(vmInstanceID, secrets)
+}
+
+// changeMailPassword changes the password that solomail checks, which an IMAP login shows.
+func (env environment) changeMailPassword() string {
+	s := env.settings
+	return env.changePassword(mailPasswordLabel(s.MailUser, s.Domain), parameters.MailPasswordHashSecret, parameters.DavidPasswordHashSecret, func(password string) (bool, string) {
+		return machine.MailAccepts("solomail", s.MailUser, password)
+	})
+}
+
+// changeDavidPassword changes the password that DAVid checks for the mail user's name.
+func (env environment) changeDavidPassword() string {
+	s := env.settings
+	return env.changePassword(davidPasswordLabel(s.MailUser), parameters.DavidPasswordHashSecret, parameters.MailPasswordHashSecret, func(password string) (bool, string) {
+		return machine.DavidAccepts("david", s.MailUser, password)
+	})
 }
 
 // smtpUserName names the IAM user whose access key logs solomail in to SES's SMTP interface.

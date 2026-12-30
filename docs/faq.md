@@ -10,7 +10,7 @@ The tailscale-up service retries until Tailscale accepts the auth key, and the c
 
 ## What if a password was mistyped?
 
-`./vm-resources change-mail-password` replaces the mail password. Diskey's administrative password is set only by `provision`, so changing it takes a reprovision (see [Reprovisioning](reprovisioning.md)). The administrative credential changes each project's password while the server runs.
+`./vm-resources change-mail-password` replaces the mail password, and `./vm-resources change-david-password` replaces the DAVid password. Diskey's administrative password is set only by `provision`, so changing it takes a reprovision (see [Reprovisioning](reprovisioning.md)). The administrative credential changes each project's password while the server runs.
 
 ## How do I start a build or read its log?
 
@@ -45,7 +45,11 @@ The key is optional, and mail works the same without it. To stop publishing it, 
 
 ## How do I change the mail password?
 
-Run `./vm-resources change-mail-password` from a machine on the tailnet. It changes nothing while SoloMail accepts the typed password over IMAP and no hash from a stopped run is pending. Otherwise it sends the VM the password's hashes for SoloMail and DAVid through `pending-secrets` and reboots the VM.
+Run `./vm-resources change-mail-password` from a machine on the tailnet. It changes nothing while SoloMail accepts the typed password over IMAP and no hash from a stopped run is pending. Otherwise it sends the VM the password's hash through `pending-secrets` and reboots the VM. It asks again when the typed password matches a pending hash of the DAVid password.
+
+## How do I change the DAVid password?
+
+Run `./vm-resources change-david-password` from a machine on the tailnet. It changes nothing while DAVid accepts the typed password for `MAIL_USER` at `david.<TAILNET>.ts.net` and the VM has stored each hash that a stopped run sent. Otherwise it sends the VM the password's hash through `pending-secrets` and reboots the VM. It asks again when the typed password matches a pending hash of the mail password, the one copy of that password that a command holds.
 
 ## How do I change the relay password?
 
