@@ -293,8 +293,10 @@
       "selinux_context": "system_u:system_r:dhcp_client_t:s0",
       "memory_max": "256M",
       "allowed_sockets": [
-        "netlink:route",
-        "packet:ipv4"
+        "netlink:route"
+      ],
+      "listen": [
+        "packet:ipv4:udp:68"
       ],
       "allowed_ioctls": [
         35091,
@@ -316,9 +318,7 @@
       "group_number": 2008,
       "restart": true,
       "capabilities": [
-        "CAP_NET_ADMIN",
-        "CAP_NET_RAW",
-        "CAP_NET_BIND_SERVICE"
+        "CAP_NET_ADMIN"
       ],
       "connect_tcp_ports": [],
       "bind_tcp_ports": [],

@@ -23,6 +23,9 @@
 /var/lib/caddy(/.*)?		gen_context(system_u:object_r:caddy_data_t,s0)
 /var/lib/tcpair(/.*)?	gen_context(system_u:object_r:tcpair_data_t,s0)
 
+# vm-setup image makes this file, into which dhcp-client writes the resolvers of each lease.
+/etc/resolv\.conf	--	gen_context(system_u:object_r:resolver_list_t,s0)
+
 # vm-setup var-directories makes these directories of /run and relabels them.
 /run/tailscale(/.*)?			gen_context(system_u:object_r:tailscaled_runtime_t,s0)
 /run/tailscaled-environment(/.*)?	gen_context(system_u:object_r:tailscaled_runtime_t,s0)

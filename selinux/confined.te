@@ -1,7 +1,7 @@
 policy_module(confined, 1.0.0)
 
 gen_require(`
-    type init_t, fs_t, net_conf_t, clock_device_t, efivarfs_t;
+    type init_t, fs_t, clock_device_t, efivarfs_t;
 ')
 
 # The rootcontext= option with which confined.json mounts /var relabels the root of a new filesystem.
@@ -134,7 +134,11 @@ files_search_var_lib(confined_service_domain)
 
 ########################################
 # Name resolution and network clients. release-fetcher, tailscaled, solomail, and caddy resolve names over
-# TCP and UDP port 53 and read /etc/resolv.conf and /etc/hosts.
+# TCP and UDP port 53 and read /etc/resolv.conf and /etc/hosts. /etc/resolv.conf has a type apart from the
+# net_conf_t of /etc/hosts, so dhcp-client, which writes the resolvers, may write that one file.
+type resolver_list_t;
+files_type(resolver_list_t)
+allow { release_fetcher_t tailscaled_t solomail_t caddy_t } resolver_list_t:file read_file_perms;
 sysnet_dns_name_resolve(release_fetcher_t)
 sysnet_dns_name_resolve(tailscaled_t)
 sysnet_dns_name_resolve(solomail_t)
@@ -145,13 +149,13 @@ corenet_udp_bind_generic_node(solomail_t)
 corenet_udp_bind_generic_node(caddy_t)
 
 ########################################
-# dhcp-client takes a lease over a packet socket, sets the interface's flags and MTU with ioctls on a routing
-# netlink socket, adds its address and default route through routing netlink, and writes /etc/resolv.conf.
-allow dhcp_client_t self:capability { net_admin net_bind_service net_raw };
-allow dhcp_client_t self:packet_socket create_socket_perms;
+# dhcp-client binds the packet socket that confined passes, sets its receive timeout, and sends and receives on it.
+# It sets the interface's flags and MTU by ioctl and adds its address and default route, all through routing
+# netlink, and it writes /etc/resolv.conf in place, so the file keeps its type.
+allow dhcp_client_t self:capability net_admin;
+allow dhcp_client_t init_t:packet_socket { bind read setopt write };
 allow dhcp_client_t self:netlink_route_socket { create_netlink_socket_perms nlmsg_read nlmsg_write };
-allow dhcp_client_t net_conf_t:file rw_file_perms;
-kernel_read_network_state(dhcp_client_t)
+allow dhcp_client_t resolver_list_t:file rw_file_perms;
 
 ########################################
 # release-fetcher serves update on a socket that confined passes, reads the release bucket over HTTPS, and
