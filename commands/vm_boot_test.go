@@ -4,6 +4,7 @@ import (
 	"encoding/json/v2"
 	"io"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -63,6 +64,26 @@ func installFakeBoot(t *testing.T) *fakeBoot {
 	symlink = func(target string, path string) bool { m.links[path] = target; return true }
 	syncDirectory = func(path string) bool { m.synced = append(m.synced, path); return true }
 	return m
+}
+
+func TestOnlyInstallRunCommandAssignsTheFunctionsThatStartAProgram(t *testing.T) {
+	m := installFakeMachine(t)
+	if runCommand != nil || commandOutput != nil {
+		t.Fatal("The package assigns runCommand or commandOutput at its start.")
+	}
+	t.Cleanup(func() { runCommand, commandOutput = nil, nil })
+	InstallRunCommand()
+	// The test's own program prints the name of this test under the argument and runs none.
+	itself := []string{os.Args[0], "-test.list=^" + t.Name() + "$"}
+	if output, ok := commandOutput(itself); !ok || output != t.Name()+"\n" {
+		t.Errorf("commandOutput returned %q, %v", output, ok)
+	}
+	if !runCommand(itself) || len(m.logs) != 0 {
+		t.Errorf("runCommand failed or logged %q", m.logs)
+	}
+	if runCommand([]string{t.TempDir() + "/missing"}) || len(m.logs) != 1 {
+		t.Errorf("a missing program passed or logged %q", m.logs)
+	}
 }
 
 // parameters answers the Parameter Store calls of awsAPI with values.

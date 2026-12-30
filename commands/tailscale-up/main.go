@@ -12,6 +12,7 @@ func main() {
 	if len(os.Args) != 1 {
 		stdio.ExitUsage("tailscale-up")
 	}
+	commands.InstallRunCommand()
 	if !commands.TailscaleUp() {
 		os.Exit(1)
 	}

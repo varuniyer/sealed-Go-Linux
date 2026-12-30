@@ -33,23 +33,30 @@ var httpSend = func(request *http.Request) (status int, body string, err error) 
 	return response.StatusCode, string(data), err
 }
 
-var runCommand = func(commandLine []string) bool {
-	command := exec.Command(commandLine[0], commandLine[1:]...)
-	command.Stdout, command.Stderr = os.Stdout, os.Stderr
-	err := command.Run()
-	// Only a command that started writes its own error.
-	var exit *exec.ExitError
-	if err != nil && !errors.As(err, &exit) {
-		logLine(err.Error())
-	}
-	return err == nil
-}
+var runCommand func(commandLine []string) bool
 
-var commandOutput = func(commandLine []string) (string, bool) {
-	command := exec.Command(commandLine[0], commandLine[1:]...)
-	command.Stderr = os.Stderr
-	output, err := command.Output()
-	return string(output), err == nil
+var commandOutput func(commandLine []string) (string, bool)
+
+// InstallRunCommand assigns runCommand and commandOutput the functions that start a program. Only tailscale-up calls
+// it, so the system call lists that the build derives for the package's other programs leave out a program's start.
+func InstallRunCommand() {
+	runCommand = func(commandLine []string) bool {
+		command := exec.Command(commandLine[0], commandLine[1:]...)
+		command.Stdout, command.Stderr = os.Stdout, os.Stderr
+		err := command.Run()
+		// Only a command that started writes its own error.
+		var exit *exec.ExitError
+		if err != nil && !errors.As(err, &exit) {
+			logLine(err.Error())
+		}
+		return err == nil
+	}
+	commandOutput = func(commandLine []string) (string, bool) {
+		command := exec.Command(commandLine[0], commandLine[1:]...)
+		command.Stderr = os.Stderr
+		output, err := command.Output()
+		return string(output), err == nil
+	}
 }
 
 var fileExists = func(path string) bool {
