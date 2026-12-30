@@ -2,6 +2,7 @@ initcall_blacklist=algif_aead_init
 console=ttyS0
 debugfs=off
 ipv6.disable=1
+nomodule
 hash_pointers=always
 init_on_alloc=1
 init_on_free=1

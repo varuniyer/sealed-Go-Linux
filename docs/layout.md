@@ -38,5 +38,5 @@
 
 ## Configuration
 - `kernel-command-line` holds the deployment's kernel arguments (see [Kernel Arguments](hardening.md#kernel)).
-- `modules-load.d/` holds the one list of the modules loaded at boot (see [Kernel](hardening.md#kernel)).
+- `modules-load.d/` holds the one list of the drivers that the VM needs, which the kernel builds in (see [Kernel](hardening.md#kernel)).
 - `containers/` holds Red Hat's key, which `build-stage` verifies Red Hat's Go image with.

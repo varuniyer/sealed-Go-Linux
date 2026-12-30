@@ -43,6 +43,16 @@ func TestLoadModules(t *testing.T) {
 	if !loadModules("/load") || !slices.Equal(loaded, want) {
 		t.Errorf("loaded %q, logs %v", loaded, *logs)
 	}
+	// A kernel with each listed driver built in loads nothing, as one that stops module loading at its start needs.
+	files, logs = installFakeFiles(t)
+	loaded = nil
+	files["/proc/sys/kernel/osrelease"] = "7\n"
+	files["/usr/lib/modules/7/modules.dep"] = ""
+	files["/usr/lib/modules/7/modules.builtin"] = "kernel/drivers/md/dm-mod.ko\nkernel/fs/ext4/ext4.ko\nkernel/fs/nls/nls_cp437.ko\n"
+	files["/load/a.conf"] = "dm_mod\next4\nnls_cp437\n"
+	if !loadModules("/load") || len(loaded) != 0 {
+		t.Errorf("with each module built in: loaded %q, logs %v", loaded, *logs)
+	}
 	for name, list := range map[string]string{"only a comment": "# only a comment\n", "a missing module": "missing\n"} {
 		files, logs = installFakeFiles(t)
 		loaded = nil

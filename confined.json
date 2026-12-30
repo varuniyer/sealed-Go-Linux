@@ -109,9 +109,6 @@
         "load-modules",
         "/usr/lib/modules-load.d"
       ],
-      "capabilities": [
-        "CAP_SYS_MODULE"
-      ],
       "read_paths": [
         "/usr/lib/modules-load.d",
         "/usr/lib/modules",
