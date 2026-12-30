@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"strings"
 	"syscall"
 
@@ -29,11 +28,11 @@ func makeDirectory(path string, mode uint32, user, group int) error {
 
 // chownTree sets the owner of the tree at path to the user and group, each symbolic link itself and not its target.
 func chownTree(path string, user, group int) error {
-	return filepath.WalkDir(path, func(entry string, _ fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	return walkTree(path, func(directory int, name string, pathBytes []byte, _ uint32) error {
+		if err := syscall.Fchownat(directory, name, user, group, atSymlinkNoFollow); err != nil {
+			return treePathError("fchownat", pathBytes, err)
 		}
-		return os.Lchown(entry, user, group)
+		return nil
 	})
 }
 

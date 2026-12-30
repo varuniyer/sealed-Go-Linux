@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -87,41 +86,37 @@ func relabelTrees(roots ...string) bool {
 		return false
 	}
 	customizableTypes := strings.Fields(customizableTypesText)
-	attribute := []byte("security.selinux\x00")
 	labeled := true
 	for _, root := range roots {
-		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-			if errors.Is(err, fs.ErrNotExist) {
-				return nil
+		oversized := 0
+		err := walkTree(root, func(directory int, name string, pathBytes []byte, mode uint32) error {
+			// Each call takes a path shorter than pathMax bytes. A file whose path holds pathMax bytes or more keeps
+			// its label, and the walk stays out of it, so the time that a file's lookup takes is bounded whatever the
+			// tree's depth.
+			if len(pathBytes) >= pathMax {
+				oversized++
+				return fs.SkipDir
 			}
-			if err != nil {
-				return err
-			}
+			path := string(pathBytes)
 			// The file's type, as file_contexts spells it.
 			fileType := byte('-')
-			for mode, letter := range map[fs.FileMode]byte{fs.ModeDir: 'd', fs.ModeSymlink: 'l', fs.ModeSocket: 's', fs.ModeNamedPipe: 'p',
-				fs.ModeDevice: 'b', fs.ModeDevice | fs.ModeCharDevice: 'c'} {
-				if entry.Type() == mode {
+			for format, letter := range map[uint32]byte{syscall.S_IFDIR: 'd', syscall.S_IFLNK: 'l', syscall.S_IFSOCK: 's', syscall.S_IFIFO: 'p',
+				syscall.S_IFBLK: 'b', syscall.S_IFCHR: 'c'} {
+				if mode&syscall.S_IFMT == format {
 					fileType = letter
 				}
 			}
-			name, err := syscall.BytePtrFromString(path)
-			if err != nil {
-				return err
-			}
-			label := make([]byte, 512)
-			length, _, errno := syscall.Syscall6(syscall.SYS_LGETXATTR, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(&attribute[0])),
-				uintptr(unsafe.Pointer(&label[0])), uintptr(len(label)), 0, 0)
+			label, errno := fileAttribute(directory, name, selinuxAttribute)
 			current := ""
 			switch errno {
 			case 0:
-				current = strings.TrimRight(string(label[:length]), "\x00")
+				current = strings.TrimRight(label, "\x00")
 			case syscall.ENODATA:
 			case syscall.ENOTSUP, syscall.ENOENT:
 				// A file system without labels, such as devpts, is passed over.
 				return nil
 			default:
-				return &fs.PathError{Op: "lgetxattr", Path: path, Err: errno}
+				return treePathError("getxattrat", pathBytes, errno)
 			}
 			// A context's third field is its type.
 			fields := strings.Split(current, ":")
@@ -129,11 +124,7 @@ func relabelTrees(roots ...string) bool {
 			if !ok || wanted == current || len(fields) > 2 && slices.Contains(customizableTypes, fields[2]) {
 				return nil
 			}
-			value := append([]byte(wanted), 0)
-			// The l calls label a symbolic link itself.
-			_, _, errno = syscall.Syscall6(syscall.SYS_LSETXATTR, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(&attribute[0])),
-				uintptr(unsafe.Pointer(&value[0])), uintptr(len(value)), 0, 0)
-			if errno != 0 && errno != syscall.ENOTSUP && errno != syscall.ENOENT {
+			if errno := setFileAttribute(directory, name, selinuxAttribute, wanted+"\x00"); errno != 0 && errno != syscall.ENOTSUP && errno != syscall.ENOENT {
 				logLine("vm-setup could not label " + path + " as " + wanted + ".")
 				labeled = false
 			}
@@ -142,6 +133,9 @@ func relabelTrees(roots ...string) bool {
 		if err != nil {
 			logLine(err.Error())
 			labeled = false
+		}
+		if oversized > 0 {
+			logLine("Paths of " + strconv.Itoa(pathMax) + " bytes or more keep their labels: " + strconv.Itoa(oversized) + " below " + root + ", with the files below them.")
 		}
 	}
 	return labeled
@@ -282,6 +276,42 @@ var writeAtOnce = func(path string, content string) bool {
 		return false
 	}
 	return true
+}
+
+const selinuxAttribute = "security.selinux"
+
+// attributeArguments is the kernel's struct xattr_args on a 64-bit machine: the value's address, its size, and the
+// flags of a set.
+type attributeArguments struct {
+	value       unsafe.Pointer
+	size, flags uint32
+}
+
+// fileAttribute returns the extended attribute of the file that name names in the open directory, a symbolic link's
+// own. 464 is getxattrat, which Linux has from 6.13.
+var fileAttribute = func(directory int, name, attributeName string) (string, syscall.Errno) {
+	// A file's name and an attribute's name hold no NUL byte, so both conversions pass.
+	namePointer, _ := syscall.BytePtrFromString(name)
+	attributePointer, _ := syscall.BytePtrFromString(attributeName)
+	value := make([]byte, 512)
+	arguments := attributeArguments{value: unsafe.Pointer(&value[0]), size: uint32(len(value))}
+	length, _, errno := syscall.Syscall6(464, uintptr(directory), uintptr(unsafe.Pointer(namePointer)), atSymlinkNoFollow,
+		uintptr(unsafe.Pointer(attributePointer)), uintptr(unsafe.Pointer(&arguments)), unsafe.Sizeof(arguments))
+	if errno != 0 {
+		return "", errno
+	}
+	return string(value[:length]), 0
+}
+
+// setFileAttribute sets the extended attribute of the file that name names in the open directory, a symbolic link's
+// own. 463 is setxattrat.
+var setFileAttribute = func(directory int, name, attributeName, value string) syscall.Errno {
+	namePointer, _ := syscall.BytePtrFromString(name)
+	attributePointer, _ := syscall.BytePtrFromString(attributeName)
+	arguments := attributeArguments{value: unsafe.Pointer(unsafe.StringData(value)), size: uint32(len(value))}
+	_, _, errno := syscall.Syscall6(463, uintptr(directory), uintptr(unsafe.Pointer(namePointer)), atSymlinkNoFollow,
+		uintptr(unsafe.Pointer(attributePointer)), uintptr(unsafe.Pointer(&arguments)), unsafe.Sizeof(arguments))
+	return errno
 }
 
 var loadModule = func(path string) bool {
