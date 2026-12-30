@@ -16,7 +16,7 @@
 - `docs/` holds the documentation pages that `README.md` indexes and the logo that it shows, `logo.svg`.
 - `AGENTS.md` holds the rules for work on this repository, and `test-checklist.md` lists the untested claims of `AGENTS.md`.
 - `kernel/config-fragment` holds the deployment's kernel options (see [Kernel](architecture.md)).
-- `selinux/` holds confined's SELinux module (see [SELinux](hardening.md#host)).
+- `selinux/` holds confined's SELinux module (see [SELinux](hardening.md#services)).
 - `ca-bundle/` writes the image's CA certificates (see [CA Certificates](architecture.md)).
 - `signing-keys/` holds the public keys that the build checks the kernel's, LLVM's, the reference policy's, SELinux's, and TeX Live's releases against, and each release that the `source-builder` stage takes (see [Source Builder](architecture.md)).
 - `etc/` holds the image's `passwd`, `group`, `hosts`, `selinux/config`, and `solomail/pgp-public-key.gpg`, the optional PGP public key.
