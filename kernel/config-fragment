@@ -86,6 +86,11 @@ CONFIG_TCG_TIS=y
 CONFIG_TCG_CRB=y
 CONFIG_VIRT_DRIVERS=y
 CONFIG_VMGENID=y
+# This driver sends the init signal 10, SIGUSR1, at each press of the ACPI power button, on which confined powers
+# the VM off. It builds only without ACPI_BUTTON.
+# CONFIG_ACPI_BUTTON is not set
+CONFIG_ACPI_TINY_POWER_BUTTON=y
+CONFIG_ACPI_TINY_POWER_BUTTON_SIGNAL=10
 CONFIG_ARM64_VA_BITS_48=y
 CONFIG_ARM64_PA_BITS_48=y
 CONFIG_DEBUG_LIST=y

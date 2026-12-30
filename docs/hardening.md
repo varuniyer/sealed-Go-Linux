@@ -66,7 +66,7 @@
 - **One Kernel**: The VM boots the kernel of its signed image from a fresh state. The fragment therefore compiles out the kexec code and hibernation.
 - **confined's Interfaces**: confined writes the sysctls of the subsystems that the fragment turns on, and its services use the namespaces, cgroups, and packet filter hooks.
 - **Root and Data Filesystems**: The root is EROFS under dm-verity with SELinux labels, `/var` is ext4 under dm-crypt, and the ESP is vfat.
-- **EC2 Devices**: The fragment builds drivers for the NVMe disk, the ENA network device with its PTP hardware clock, and the NitroTPM. The NitroTPM's driver is built in, because `unlock-var` reads the TPM before the modules of `modules-load.d/` load.
+- **EC2 Devices**: The fragment builds drivers for the NVMe disk, the ENA network device with its PTP hardware clock, and the NitroTPM. The NitroTPM's driver is built in, because `unlock-var` reads the TPM before the modules of `modules-load.d/` load. The fragment also builds in the tiny ACPI power button driver, which sends the init `SIGUSR1` at each press (see [Init](architecture.md)).
 - **Unused Code**: Upstream's `defconfig` builds in platforms, subsystems, and drivers that a Graviton VM leaves unused, and the fragment turns them off.
 
 ## Secrets

@@ -351,8 +351,8 @@ func (b *build) testRelease(vmAMIName string, release int, snapshot string) (fai
 		if err := b.publish(b.releaseTestBucket, release); err != nil {
 			return err
 		}
-		// confined ignores the ACPI power button, so EC2 resets the VM after a few minutes, and the update check of the
-		// boot that follows installs the candidate.
+		// EC2 presses the ACPI power button, at which confined powers the VM off, and EC2 starts it again. The update check
+		// of the boot that follows installs the candidate.
 		if err := run("aws", "ec2", "reboot-instances", "--instance-ids", updateVM); err != nil {
 			return err
 		}
