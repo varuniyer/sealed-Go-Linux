@@ -92,7 +92,7 @@ func TestConfinedSELinuxContextsMatchFileContexts(t *testing.T) {
 	}
 	domains := map[string]bool{}
 	for _, service := range configuration.Services {
-		// These run once in init_t. The list is the test's own, so that a service that lacks a context by mistake fails.
+		// These stay in init_t. The list is the test's own, so that a service that lacks a context by mistake fails.
 		if slices.Contains([]string{"network", "boot-configuration", "tailscale-up"}, service.Name) {
 			continue
 		}

@@ -922,20 +922,33 @@
         "clone": [
           {
             "flags": [
-              "CLONE_VM",
-              "CLONE_FS",
-              "CLONE_FILES",
-              "CLONE_SIGHAND",
-              "CLONE_THREAD",
-              "CLONE_SYSVSEM"
+              331520,
+              16657,
+              20753,
+              20736
             ]
-          },
+          }
+        ],
+        "fcntl": [
           {
-            "flags": [
-              "CLONE_VM",
-              "CLONE_PIDFD",
-              "CLONE_VFORK",
-              "SIGCHLD"
+            "cmd": [
+              "F_GETFD",
+              "F_SETFD",
+              "F_GETFL",
+              "F_SETFL",
+              "F_DUPFD_CLOEXEC",
+              1031
+            ]
+          }
+        ],
+        "madvise": [
+          {
+            "advice": [
+              "MADV_DONTNEED",
+              "MADV_FREE",
+              "MADV_HUGEPAGE",
+              "MADV_NOHUGEPAGE",
+              "MADV_COLLAPSE"
             ]
           }
         ],
@@ -946,11 +959,27 @@
               "PROT_WRITE"
             ]
           }
+        ],
+        "mprotect": [
+          {
+            "prot": [
+              "PROT_NONE"
+            ]
+          }
+        ],
+        "prctl": [
+          {
+            "option": [
+              "PR_SET_PDEATHSIG",
+              "PR_SET_VMA"
+            ]
+          }
         ]
       },
       "command": [
         "/usr/libexec/tailscale-up"
       ],
+      "every_seconds": 86400,
       "capabilities": [
         "CAP_CHOWN"
       ],

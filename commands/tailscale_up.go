@@ -50,7 +50,8 @@ func TailscaleUp() bool {
 		}
 	}
 	// diskey ends its own TLS under a certificate that the node gets once the tailnet approves it as
-	// the Service's host. diskey reads both files at its start and restarts until they exist.
+	// the Service's host. diskey reads both files at its start and restarts until they exist. It
+	// reads them again at each handshake, so it serves the pair that a later run renews.
 	suffix, found, ok := tailscaleStatus("MagicDNSSuffix")
 	if !ok || !found || suffix == "" {
 		logLine("The node's status holds no MagicDNS suffix.")

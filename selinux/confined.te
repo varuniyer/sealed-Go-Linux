@@ -9,7 +9,7 @@ allow init_t fs_t:filesystem relabelfrom;
 
 ########################################
 # Each long-running service of confined.json has a domain of its own, which confined_service makes.
-# The steps and the services that run once, network, boot-configuration, and tailscale-up, stay in init_t,
+# The steps and the network, boot-configuration, and tailscale-up services stay in init_t,
 # which the unconfined module leaves unconfined. Beyond what the reference policy gives every domain, a service
 # domain may do what the rules below grant.
 
