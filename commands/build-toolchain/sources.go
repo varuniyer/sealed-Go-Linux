@@ -17,6 +17,8 @@ import (
 	"commands/fetch"
 	"commands/signed"
 	"commands/versionlist"
+
+	"signed-go-build/gpgv"
 )
 
 // source is one upstream release: index lists releases, listed's first group matches a version, address fills in url,
@@ -266,7 +268,7 @@ func fetchSources(keysDirectory, outputDirectory string) error {
 			if err := fetch.ToDirectory(work, fetched.address, perl.checksums); err != nil {
 				return err
 			}
-			if err := signed.Cleartext(keyFile, list, checked); err != nil {
+			if err := gpgv.Cleartext(keyFile, list, checked); err != nil {
 				return err
 			}
 			content, err := os.ReadFile(checked)
@@ -299,7 +301,7 @@ func fetchSources(keysDirectory, outputDirectory string) error {
 				if err := errors.Join(os.WriteFile(payload, []byte(text), 0o644), os.WriteFile(payload+".asc", []byte(begin+armor), 0o644)); err != nil {
 					return err
 				}
-				if err := signed.Detached(keyFile, payload+".asc", payload); err != nil {
+				if err := gpgv.Detached(keyFile, payload+".asc", payload); err != nil {
 					return err
 				}
 				commit, ok := taggedCommit(text, tag)
@@ -313,7 +315,7 @@ func fetchSources(keysDirectory, outputDirectory string) error {
 			default:
 				archive = filepath.Join(work, filepath.Base(address))
 				if err = fetch.ToDirectory(work, address, address+s.signature); err == nil {
-					err = signed.Detached(keyFile, archive+s.signature, archive)
+					err = gpgv.Detached(keyFile, archive+s.signature, archive)
 				}
 			}
 		}

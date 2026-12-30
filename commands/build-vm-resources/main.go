@@ -11,10 +11,10 @@ import (
 	"syscall"
 
 	"commands/execute"
-	"commands/golang"
+	"commands/fetch"
 )
 
-var newest = golang.FetchNewest
+var newest = fetch.FetchNewestGo
 
 func build(ctx context.Context) error {
 	version, err := newest()

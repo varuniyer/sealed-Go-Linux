@@ -2,6 +2,7 @@
 package fetch
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -47,6 +48,16 @@ func Text(url string) (string, error) {
 		return err
 	})
 	return content.String(), err
+}
+
+// FetchNewestGo returns the newest Go release that go.dev names, such as go1.27.5.
+func FetchNewestGo() (string, error) {
+	answer, err := Text("https://go.dev/VERSION?m=text")
+	version, _, _ := strings.Cut(answer, "\n")
+	if err == nil && version == "" {
+		err = errors.New("go.dev answered with an empty Go release")
+	}
+	return version, err
 }
 
 // File downloads the URL's content to destination.

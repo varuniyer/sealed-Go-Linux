@@ -17,8 +17,9 @@ import (
 
 	"commands/execute"
 	"commands/fetch"
-	"commands/signed"
 	"commands/versionlist"
+
+	"signed-go-build/gpgv"
 )
 
 // texDirectory is where install-tl puts TeX Live.
@@ -76,7 +77,7 @@ func installTeX(keyFile string) error {
 	if err := fetch.ToDirectory(directory, url, url+".sha512", url+".sha512.asc"); err != nil {
 		return err
 	}
-	if err := signed.Detached(keyFile, archive+".sha512.asc", archive+".sha512"); err != nil {
+	if err := gpgv.Detached(keyFile, archive+".sha512.asc", archive+".sha512"); err != nil {
 		return err
 	}
 	listed, err := os.ReadFile(archive + ".sha512")

@@ -1,3 +1,4 @@
+// Package signed downloads a release under upstream's OpenPGP signature and reads the SHA-256 that a signed list states.
 package signed
 
 import (
@@ -11,6 +12,8 @@ import (
 
 	"commands/execute"
 	"commands/fetch"
+
+	"signed-go-build/gpgv"
 )
 
 // Tar downloads the xz tarball at url and its signature, which covers the uncompressed tar, to directory, and
@@ -25,7 +28,7 @@ func Tar(keys, url, directory string) (string, error) {
 	if err := execute.Run(exec.Command("xz", "-d", name)); err != nil {
 		return "", err
 	}
-	if err := Detached(keys, filepath.Join(directory, filepath.Base(signatureURL)), tar); err != nil {
+	if err := gpgv.Detached(keys, filepath.Join(directory, filepath.Base(signatureURL)), tar); err != nil {
 		os.Remove(tar)
 		return "", err
 	}

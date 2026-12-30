@@ -40,6 +40,13 @@ func commandSources(directories ...string) []string {
 	return files
 }
 
+// gpgvSources returns the Go files of signed-go-build's gpgv package in the build context, which checks the
+// signatures of the kernel's sources and of Caddy's Go.
+func gpgvSources() []string {
+	files, _ := filepath.Glob("signed-go-build/gpgv/*.go")
+	return files
+}
+
 // buildKernel restores or builds the kernel's tree, from kernel.org's release that the kernel stage checks under a
 // stable maintainer's signature, with kernel.org's LLVM, whose signature the kernel-toolchain stage checks.
 func (b *build) buildKernel(rpmCache *cache) error {
@@ -47,8 +54,8 @@ func (b *build) buildKernel(rpmCache *cache) error {
 		return err
 	}
 	keyHash, err := fileHash(b.newest.kernel+"\n"+b.newest.llvm+"\n",
-		append(commandSources("build-kernel", "fetch-llvm", "kconfig", "signed", "fetch", "execute"),
-			"kernel/config-fragment", "signing-keys/linux.asc", "signing-keys/llvm.asc")...)
+		slices.Concat(commandSources("build-kernel", "fetch-llvm", "kconfig", "signed", "fetch", "execute"), gpgvSources(),
+			[]string{"kernel/config-fragment", "signing-keys/linux.asc", "signing-keys/llvm.asc"})...)
 	if err != nil {
 		return err
 	}
@@ -152,7 +159,7 @@ func (b *build) compilePrograms(rpmCache *cache) error {
 		return err
 	}
 	fmt.Println("Caddy's tag object is", tagObject, "and the generator's tree is", generatorTree)
-	keyHash, err := fileHash(tagObject+" "+generatorTree+"\n", append(commandSources("compile-caddy", "golang", "signed", "fetch", "execute"), "caddy/allowed_signers", "google-linux-signing-key.pub")...)
+	keyHash, err := fileHash(tagObject+" "+generatorTree+"\n", slices.Concat(commandSources("compile-caddy", "golang", "signed", "fetch", "execute"), gpgvSources(), []string{"caddy/allowed_signers", "google-linux-signing-key.pub"})...)
 	if err != nil {
 		return err
 	}

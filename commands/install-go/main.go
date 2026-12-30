@@ -9,10 +9,11 @@ import (
 	"os"
 	"strings"
 
+	"commands/fetch"
 	"commands/golang"
 )
 
-var newest, installGo = golang.FetchNewest, golang.Install
+var newest, installGo = fetch.FetchNewestGo, golang.Install
 
 func install(arguments []string) error {
 	if len(arguments) != 2 {

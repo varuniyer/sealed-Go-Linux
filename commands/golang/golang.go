@@ -10,18 +10,9 @@ import (
 
 	"commands/execute"
 	"commands/fetch"
-	"commands/signed"
-)
 
-// FetchNewest returns the newest Go release that go.dev names, such as go1.27.5.
-func FetchNewest() (string, error) {
-	answer, err := fetch.Text("https://go.dev/VERSION?m=text")
-	version, _, _ := strings.Cut(answer, "\n")
-	if err == nil && version == "" {
-		err = errors.New("go.dev answered with an empty Go release")
-	}
-	return version, err
-}
+	"signed-go-build/gpgv"
+)
 
 // Install unpacks upstream's arm64 Go of the version into /go, and accepts its archive only under Google's
 // signature, whose key signingKey holds.
@@ -39,7 +30,7 @@ func Install(version, signingKey string) error {
 	if err := fetch.ToDirectory(directory, url, url+".asc"); err != nil {
 		return err
 	}
-	if err := signed.Detached(signingKey, archive+".asc", archive); err != nil {
+	if err := gpgv.Detached(signingKey, archive+".asc", archive); err != nil {
 		return err
 	}
 	return execute.Run(exec.Command("tar", "-xzf", archive, "-C", "/"))

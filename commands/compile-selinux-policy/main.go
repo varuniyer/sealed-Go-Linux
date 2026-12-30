@@ -16,6 +16,8 @@ import (
 	"commands/execute"
 	"commands/fetch"
 	"commands/signed"
+
+	"signed-go-build/gpgv"
 )
 
 const (
@@ -86,7 +88,7 @@ func compile(policyRelease, selinuxRelease string) error {
 		if err := fetch.ToDirectory(work, userspaceURL+name, userspaceURL+name+".asc"); err != nil {
 			return err
 		}
-		if err := signed.Detached(signingKeys+"selinux.asc", filepath.Join(work, name+".asc"), filepath.Join(work, name)); err != nil {
+		if err := gpgv.Detached(signingKeys+"selinux.asc", filepath.Join(work, name+".asc"), filepath.Join(work, name)); err != nil {
 			return err
 		}
 	}
@@ -98,7 +100,7 @@ func compile(policyRelease, selinuxRelease string) error {
 		return err
 	}
 	checksumsFile := filepath.Join(work, "checksums")
-	if err := signed.Cleartext(signingKeys+"refpolicy.asc", filepath.Join(work, signedList), checksumsFile); err != nil {
+	if err := gpgv.Cleartext(signingKeys+"refpolicy.asc", filepath.Join(work, signedList), checksumsFile); err != nil {
 		return err
 	}
 	checksums, err := os.ReadFile(checksumsFile)
