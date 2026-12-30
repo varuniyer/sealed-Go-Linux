@@ -28,7 +28,7 @@
 
 # vm-setup var-directories makes these directories of /run and relabels them.
 /run/tailscale(/.*)?			gen_context(system_u:object_r:tailscaled_runtime_t,s0)
-/run/tailscaled-environment(/.*)?	gen_context(system_u:object_r:tailscaled_runtime_t,s0)
+/run/tailscaled-environment(/.*)?	gen_context(system_u:object_r:tailscaled_environment_t,s0)
 /run/diskey(/.*)?			gen_context(system_u:object_r:diskey_runtime_t,s0)
 /run/diskey-certificate(/.*)?		gen_context(system_u:object_r:diskey_runtime_t,s0)
 /run/david(/.*)?			gen_context(system_u:object_r:david_runtime_t,s0)
@@ -38,3 +38,9 @@
 /run/caddy-backends(/.*)?		gen_context(system_u:object_r:caddy_backend_runtime_t,s0)
 /run/release-fetcher(/.*)?		gen_context(system_u:object_r:release_fetcher_runtime_t,s0)
 /run/report-deliveries(/.*)?		gen_context(system_u:object_r:report_delivery_runtime_t,s0)
+
+# erofs-verity-image lays the disk out as the ESP, the root slots root-a and root-b, and /var, and the VM has
+# that one disk, so these are the two slots. Under another name a slot keeps the type of every fixed disk,
+# which update may only read.
+/dev/nvme0n1p2	-b	gen_context(system_u:object_r:root_slot_device_t,s0)
+/dev/nvme0n1p3	-b	gen_context(system_u:object_r:root_slot_device_t,s0)

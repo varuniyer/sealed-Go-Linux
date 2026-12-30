@@ -61,6 +61,7 @@ type solomail_data_t;
 type caddy_data_t;
 type tcpair_data_t;
 type tailscaled_runtime_t;
+type tailscaled_environment_t;
 type diskey_runtime_t;
 type david_runtime_t;
 type solomail_runtime_t;
@@ -80,6 +81,7 @@ files_type(solomail_data_t)
 files_type(caddy_data_t)
 files_type(tcpair_data_t)
 files_runtime_file(tailscaled_runtime_t)
+files_runtime_file(tailscaled_environment_t)
 files_runtime_file(diskey_runtime_t)
 files_runtime_file(david_runtime_t)
 files_runtime_file(solomail_runtime_t)
@@ -173,7 +175,11 @@ allow image_update_t self:unix_stream_socket create_stream_socket_perms;
 confined_connect_passed_socket(image_update_t, release_fetcher_runtime_t)
 dev_read_generic_symlinks(image_update_t)
 storage_raw_read_fixed_disk(image_update_t)
-storage_raw_write_fixed_disk(image_update_t)
+# The relabel of /dev gives this type to the two root slots, so update writes no other block device. It reads
+# the size of the unused slot before it writes the slot.
+type root_slot_device_t;
+dev_node(root_slot_device_t)
+allow image_update_t root_slot_device_t:blk_file { getattr open read write };
 fs_manage_dos_dirs(image_update_t)
 fs_manage_dos_files(image_update_t)
 fs_manage_efivarfs_files(image_update_t)
@@ -191,8 +197,9 @@ allow phc_clock_sync_t clock_device_t:chr_file { getattr ioctl open read };
 # netlink and /proc/net. It reaches control, DERP, and ACME over HTTPS. It sends UDP datagrams to
 # peers on any port, from its own UDP port or one the kernel picks. It listens on its socket for
 # tailscale-up's tailscale commands. It keeps its state in /var/lib/tailscale and reads its environment file in
-# /run/tailscaled-environment. It forwards the tailnet's connections to the Unix sockets of david, solomail,
-# report-server, and diskey.
+# /run/tailscaled-environment, which selects its ACME directory, so that directory has a type that tailscaled
+# only reads. It forwards the tailnet's connections to the Unix sockets of david, solomail, report-server, and
+# diskey.
 allow tailscaled_t self:unix_stream_socket create_stream_socket_perms;
 allow tailscaled_t self:unix_dgram_socket create_socket_perms;
 allow tailscaled_t self:tcp_socket create_stream_socket_perms;
@@ -206,6 +213,7 @@ corenet_udp_bind_all_unreserved_ports(tailscaled_t)
 corenet_udp_bind_generic_port(tailscaled_t)
 confined_manage_tree(tailscaled_t, tailscaled_data_t)
 confined_manage_tree(tailscaled_t, tailscaled_runtime_t)
+confined_read_tree(tailscaled_t, tailscaled_environment_t)
 allow tailscaled_t tailscaled_runtime_t:sock_file manage_sock_file_perms;
 confined_connect_passed_socket(tailscaled_t, tailnet_runtime_t)
 
@@ -261,3 +269,27 @@ confined_read_tree(caddy_t, caddy_runtime_t)
 # /var/lib/tcpair.
 confined_serve_passed_socket(tcpair_t, tcp_socket)
 confined_manage_tree(tcpair_t, tcpair_data_t)
+
+########################################
+# What no service domain may hold. Each build takes the newest release of the reference policy, whose
+# interfaces can widen what the rules above grant, and checkpolicy stops the build on an allow rule that a
+# line below forbids.
+
+# No service traces a process, changes its domain or the labels that its new files, sockets, and keys take, or
+# makes memory executable that it could write.
+neverallow confined_service_domain domain:process { ptrace transition dyntransition setexec setcurrent setfscreate setsockcreate setkeycreate execmem execstack execheap };
+neverallow confined_service_domain domain:process2 *;
+# No service asks selinuxfs for a policy load, a change of enforcing mode or of a boolean, or a decision, and
+# none reads the kernel log or loads a module.
+neverallow confined_service_domain *:security *;
+neverallow confined_service_domain *:system *;
+# No service uses BPF, performance events, a user namespace, io_uring, or the kernel keys, and none holds a
+# capability of the second set or any capability in a user namespace.
+neverallow confined_service_domain *:{ bpf perf_event user_namespace io_uring key capability2 cap_userns cap2_userns } *;
+# No service executes a file without leaving its domain, relabels a file, or mounts over one.
+neverallow confined_service_domain file_type:file { execute_no_trans relabelfrom relabelto mounton };
+# update alone reaches block devices, and it writes the two root slots alone.
+neverallow { confined_service_domain -image_update_t } *:blk_file *;
+neverallow image_update_t ~root_slot_device_t:blk_file { append write };
+# dhcp-client, update, and PHC-clock-sync alone hold a capability.
+neverallow { confined_service_domain -dhcp_client_t -image_update_t -phc_clock_sync_t } *:capability *;
