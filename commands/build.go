@@ -75,7 +75,7 @@ func MemberText(document string, key string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	text, ok := memberText(document, start, key)
+	text, ok := MemberTextAt(document, start, key)
 	return text + "\n", ok
 }
 
@@ -85,9 +85,9 @@ func NewestKernel(releases string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	latest, ok := memberValue(releases, start, "latest_stable")
+	latest, ok := MemberValue(releases, start, "latest_stable")
 	if !ok {
 		return "", false
 	}
-	return memberText(releases, latest, "version")
+	return MemberTextAt(releases, latest, "version")
 }

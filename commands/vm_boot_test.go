@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"io"
 	"net/http"
 	"os"
 	"slices"
@@ -17,23 +16,19 @@ type fakeBoot struct {
 	// failing holds how many more times a command line that starts with each key fails.
 	failing map[string]int
 	outputs map[string]string
-	secrets map[string]int
 	owners  map[string]int
 	links   map[string]string
 	clock   time.Time
-	synced  []string
 }
 
 func installFakeBoot(t *testing.T) *fakeBoot {
 	t.Helper()
-	m := &fakeBoot{fakeMachine: installFakeMachine(t), failing: map[string]int{}, outputs: map[string]string{}, secrets: map[string]int{}, owners: map[string]int{}, links: map[string]string{}}
+	m := &fakeBoot{fakeMachine: installFakeMachine(t), failing: map[string]int{}, outputs: map[string]string{}, owners: map[string]int{}, links: map[string]string{}}
 	savedNow, savedPause, savedRun, savedOutput := now, pause, runCommand, commandOutput
-	savedExists, savedHolds, savedInstall := fileExists, fileHoldsBytes, installSecretFile
-	savedOwner, savedSymlink, savedSync, savedSend := changeOwner, symlink, syncDirectory, httpSend
+	savedHolds, savedOwner, savedSymlink, savedSend := fileHoldsBytes, changeOwner, symlink, httpSend
 	t.Cleanup(func() {
 		now, pause, runCommand, commandOutput = savedNow, savedPause, savedRun, savedOutput
-		fileExists, fileHoldsBytes, installSecretFile = savedExists, savedHolds, savedInstall
-		changeOwner, symlink, syncDirectory, httpSend = savedOwner, savedSymlink, savedSync, savedSend
+		fileHoldsBytes, changeOwner, symlink, httpSend = savedHolds, savedOwner, savedSymlink, savedSend
 	})
 	now = func() time.Time { return m.clock }
 	pause = func(d time.Duration) { m.clock = m.clock.Add(d) }
@@ -53,15 +48,9 @@ func installFakeBoot(t *testing.T) *fakeBoot {
 		ok := run(commandLine)
 		return m.outputs[strings.Join(commandLine[2:], " ")], ok
 	}
-	fileExists = func(path string) bool { _, ok := m.files[path]; return ok }
 	fileHoldsBytes = func(path string) bool { return m.files[path] != "" }
-	installSecretFile = func(path string, contents string, owner int) bool {
-		m.files[path], m.secrets[path] = contents, owner
-		return true
-	}
 	changeOwner = func(path string, owner int) bool { m.owners[path] = owner; return true }
 	symlink = func(target string, path string) bool { m.links[path] = target; return true }
-	syncDirectory = func(path string) bool { m.synced = append(m.synced, path); return true }
 	return m
 }
 
@@ -91,7 +80,7 @@ func TestTailscaleUp(t *testing.T) {
 		withKey    bool
 	}{{"NeedsLogin", "k", true}, {"Running", "k", false}, {"NeedsLogin", "", false}} {
 		m := installFakeBoot(t)
-		m.files[tailscaleAuthKey] = c.key
+		m.files[TailscaleAuthKey] = c.key
 		m.outputs["status --json --peers=false"] = `{"BackendState": "` + c.state + `", "MagicDNSSuffix": "tail1.ts.net"}`
 		cli := "/usr/bin/tailscale --socket=/run/tailscale/tailscaled.sock "
 		m.failing = map[string]int{cli + "status": 1, cli + "up": 1, cli + "cert": 2}
@@ -100,7 +89,7 @@ func TestTailscaleUp(t *testing.T) {
 		}
 		up := cli + "up --accept-dns=false --netfilter-mode=off --hostname=sealed-go-linux-vm --timeout=30s"
 		if c.withKey {
-			up += " --auth-key=file:" + tailscaleAuthKey
+			up += " --auth-key=file:" + TailscaleAuthKey
 		}
 		status := cli + "status --json --peers=false"
 		cert := cli + "cert --cert-file=/run/diskey-certificate/certificate.pem --key-file=/run/diskey-certificate/key.pem diskey.tail1.ts.net"
@@ -160,52 +149,27 @@ func TestLinkPhc(t *testing.T) {
 	}
 }
 
-// The expected header is curl 8.21.0's, from --aws-sigv4 'aws:amz:us-east-2:ssm' for the same request.
-func TestAuthorizationAgreesWithCurl(t *testing.T) {
-	got := authorization("ASIAFAKE", "s3cr+/et", "us-east-2", "ssm", [][2]string{
-		{"content-type", "application/x-amz-json-1.1"}, {"host", "ssm.us-east-2.amazonaws.com"}, {"x-amz-date", "20261223T122859Z"},
-		{"x-amz-security-token", "tok=="}, {"x-amz-target", "AmazonSSM.GetParameter"}},
-		`{"Name":"/sealed-go-linux-vm/domain","WithDecryption":true}`)
-	want := "AWS4-HMAC-SHA256 Credential=ASIAFAKE/20261223/us-east-2/ssm/aws4_request, SignedHeaders=content-type;host;x-amz-date;x-amz-security-token;x-amz-target, Signature=2c934fe89ce2de1cbf54cff48032f6f66e9f802c9ae983b512d41d020f8ba2ce"
-	if got != want {
-		t.Errorf("authorization = %q, want %q", got, want)
-	}
-}
-
-func TestAwsAPI(t *testing.T) {
-	// installFakeMachine, which installFakeBoot calls, replaces awsAPI, which this test calls.
-	signedAPI := awsAPI
+func TestInstanceMetadataSendsItsTokenAndSendLogsARefusal(t *testing.T) {
 	m := installFakeBoot(t)
-	awsAPI = signedAPI
-	var requests []string
-	status := 200
 	httpSend = func(request *http.Request) (int, string, error) {
-		body := ""
-		if request.Body != nil {
-			data, _ := io.ReadAll(request.Body)
-			body = string(data)
-		}
-		requests = append(requests, request.Method+" "+request.URL.String())
-		switch request.URL.Path {
-		case "/latest/api/token":
+		if request.Method == "PUT" && request.URL.String() == "http://169.254.169.254/latest/api/token" && request.Header.Get("X-aws-ec2-metadata-token-ttl-seconds") == "60" {
 			return 200, "imds-token", nil
-		case "/latest/meta-data/placement/region":
-			return 200, "us-east-2", nil
-		case "/latest/meta-data/iam/security-credentials/":
-			return 200, "sealed-go-linux-vm\n", nil
-		case "/latest/meta-data/iam/security-credentials/sealed-go-linux-vm":
-			return 200, `{"AccessKeyId":"A","SecretAccessKey":"S","Token":"T"}`, nil
 		}
-		if body != "{}" || request.Header.Get("x-amz-target") != "Target" || !strings.Contains(request.Header.Get("Authorization"), "/us-east-2/ssm/aws4_request,") {
-			t.Errorf("request %v %q", request.Header, body)
+		if request.Method != "GET" || request.URL.String() != "http://169.254.169.254/latest/meta-data/placement/region" || request.Header.Get("X-aws-ec2-metadata-token") != "imds-token" {
+			t.Errorf("request %s %s %v", request.Method, request.URL, request.Header)
 		}
-		return status, "answer", nil
+		return 200, "us-east-2", nil
 	}
-	if answer, ok := awsAPI("ssm", "Target", "{}"); !ok || answer != "answer" || requests[len(requests)-1] != "POST https://ssm.us-east-2.amazonaws.com/" {
-		t.Errorf("answer %q, requests %v, logs %v", answer, requests, m.logs)
+	fetchMetadata, ok := InstanceMetadata()
+	if region, read := fetchMetadata("placement/region"); !ok || !read || region != "us-east-2" || len(m.logs) != 0 {
+		t.Errorf("region %q, %v, %v, logs %q", region, ok, read, m.logs)
 	}
-	status = 400
-	if _, ok := awsAPI("ssm", "Target", "{}"); ok || m.logs[len(m.logs)-1] != "Target answered HTTP status 400." {
-		t.Errorf("a refused call: logs %q", m.logs)
+	httpSend = func(*http.Request) (int, string, error) { return 400, "refused", nil }
+	request, err := http.NewRequest("POST", "https://ssm.us-east-2.amazonaws.com/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := Send("Target", request); ok || len(m.logs) != 1 || m.logs[0] != "Target answered HTTP status 400." {
+		t.Errorf("a refused call: %v, logs %q", ok, m.logs)
 	}
 }

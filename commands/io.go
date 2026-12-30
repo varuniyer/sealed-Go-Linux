@@ -9,21 +9,8 @@ var readFile = func(path string) (string, bool) {
 	return string(data), err == nil
 }
 
-var writeFile = func(path string, text string) bool {
-	return os.WriteFile(path, []byte(text), 0o666) == nil
-}
-
-var rename = func(from string, to string) bool {
-	return os.Rename(from, to) == nil
-}
-
 var logLine = func(text string) {
 	os.Stderr.WriteString(text + "\n")
-}
-
-var writeStdout = func(text string) bool {
-	_, err := os.Stdout.WriteString(text)
-	return err == nil
 }
 
 // listDirectory returns the names of the directory's entries in sorted order.

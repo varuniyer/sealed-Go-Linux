@@ -14,7 +14,7 @@ func tailscaleStatus(member string) (text string, found bool, ok bool) {
 		return "", false, false
 	}
 	if start, isObject := DocumentStart(status); isObject {
-		text, found = memberText(status, start, member)
+		text, found = MemberTextAt(status, start, member)
 	}
 	return text, found, true
 }
@@ -26,8 +26,8 @@ func TailscaleUp() bool {
 		// login takes none.
 		if state, _, ok := tailscaleStatus("BackendState"); ok {
 			arguments := []string{"up", "--accept-dns=false", "--netfilter-mode=off", "--hostname=sealed-go-linux-vm", "--timeout=30s"}
-			if fileHoldsBytes(tailscaleAuthKey) && state == "NeedsLogin" {
-				arguments = append(arguments, "--auth-key=file:"+tailscaleAuthKey)
+			if fileHoldsBytes(TailscaleAuthKey) && state == "NeedsLogin" {
+				arguments = append(arguments, "--auth-key=file:"+TailscaleAuthKey)
 			}
 			if runCommand(tailscale(arguments...)) {
 				break
@@ -60,7 +60,7 @@ func TailscaleUp() bool {
 	for !runCommand(tailscale("cert", "--cert-file=/run/diskey-certificate/certificate.pem", "--key-file=/run/diskey-certificate/key.pem", "diskey."+suffix)) {
 		pause(time.Minute)
 	}
-	if !changeOwner("/run/diskey-certificate/key.pem", diskeyUser) {
+	if !changeOwner("/run/diskey-certificate/key.pem", DiskeyUser) {
 		logLine("Giving /run/diskey-certificate/key.pem to diskey failed.")
 		return false
 	}

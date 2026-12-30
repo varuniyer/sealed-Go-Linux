@@ -1,5 +1,5 @@
 // Package commands holds what the commands of the VM and the build share: the JSON reader and writer,
-// the requests to IMDS and AWS, and the VM's boot commands.
+// the requests to IMDS, and the VM's boot commands.
 package commands
 
 import (
@@ -73,9 +73,9 @@ func EntryStart(entries []Entry, key string) (int, bool) {
 	return 0, false
 }
 
-// memberText returns the text of key's last member in the object at s[i], and fails when s[i]
+// MemberTextAt returns the text of key's last member in the object at s[i], and fails when s[i]
 // starts no object or that member is no string.
-func memberText(s string, i int, key string) (string, bool) {
+func MemberTextAt(s string, i int, key string) (string, bool) {
 	entries, ok := ReadEntries(s, i)
 	if !ok {
 		return "", false
@@ -87,9 +87,9 @@ func memberText(s string, i int, key string) (string, bool) {
 	return StringAt(s, start)
 }
 
-// memberValue returns where the value of key's last member in the object at s[i] starts, and
+// MemberValue returns where the value of key's last member in the object at s[i] starts, and
 // fails when s[i] starts no object or no member has key.
-func memberValue(s string, i int, key string) (int, bool) {
+func MemberValue(s string, i int, key string) (int, bool) {
 	entries, ok := ReadEntries(s, i)
 	if !ok {
 		return 0, false
@@ -139,16 +139,6 @@ func appendNumber(out []byte, literal string) []byte {
 		return append(append(out, "0."...), strings.Repeat("0", -e-len(significantDigits))+significantDigits...)
 	}
 	return append(out, significantDigits+"e"+strconv.Itoa(e)...)
-}
-
-// isPrintable reports whether text is printable ASCII, which AppendQuoted writes as a JSON string
-// of the same text.
-func isPrintable(text string) bool {
-	return !strings.ContainsFunc(text, func(r rune) bool { return r < 0x20 || r > 0x7E })
-}
-
-func quote(text string) string {
-	return string(AppendQuoted(nil, text))
 }
 
 // newDecoder returns a decoder over s from index i. It accepts a repeated key, requires valid UTF-8

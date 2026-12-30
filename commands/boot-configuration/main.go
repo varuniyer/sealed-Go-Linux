@@ -4,7 +4,6 @@ package main
 import (
 	"os"
 
-	"commands"
 	"commands/stdio"
 )
 
@@ -13,7 +12,7 @@ func main() {
 	if len(os.Args) != 1 || stateDirectory == "" || runtimeDirectory == "" {
 		stdio.ExitUsage("boot-configuration, with STATE_DIRECTORY and RUNTIME_DIRECTORY set")
 	}
-	if !commands.BootConfiguration(stateDirectory, runtimeDirectory) {
+	if !BootConfiguration(stateDirectory, runtimeDirectory) {
 		os.Exit(1)
 	}
 }

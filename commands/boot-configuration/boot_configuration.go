@@ -1,39 +1,11 @@
-package commands
+package main
 
 import (
 	"slices"
 	"strings"
+
+	"commands"
 )
-
-// These constants hold the user and group numbers that /etc/confined.json gives these services, each
-// of which receives its own secrets.
-const (
-	SolomailUser = 2002
-	diskeyUser   = 2004
-)
-
-// PGPPublicKeyFile is the optional PGP public key, by its path in the repository and, after a "/", in the image.
-// With it, solomail publishes the key through Web Key Directory at openpgpkey.<DOMAIN>.
-const PGPPublicKeyFile = "etc/solomail/pgp-public-key.gpg"
-
-// PublishesPGPKey reports whether the tree at root, a checkout or the image, holds PGPPublicKeyFile, as exists tells.
-func PublishesPGPKey(root string, exists func(path string) bool) bool {
-	return exists(root + PGPPublicKeyFile)
-}
-
-// PGPKeyNameOf returns the DNS name under which the domain's PGP public key is published.
-func PGPKeyNameOf(domain string) string {
-	return "openpgpkey." + domain
-}
-
-// ReportAddressOf returns the address that takes the domain's DMARC and TLS reports, which solomail hands
-// to report-server.
-func ReportAddressOf(domain string) string {
-	return "reports@" + domain
-}
-
-// tailscaleAuthKey is the path where BootConfiguration writes the auth key for TailscaleUp.
-const tailscaleAuthKey = "/run/boot-configuration/tailscale-auth-key"
 
 // fetchMatchingParameter returns the Parameter Store value of key and fails unless the whole value
 // matches the pattern that patternName names. Caddy and mail senders parse the files that hold the value.
@@ -42,8 +14,8 @@ func fetchMatchingParameter(key string, patternName string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	pattern, _ := ValuePattern(patternName)
-	value, ok := MatchingValue(pattern, answer)
+	pattern, _ := commands.ValuePattern(patternName)
+	value, ok := commands.MatchingValue(pattern, answer)
 	if !ok {
 		logLine("The Parameter Store value of " + key + " must match ^(" + pattern + ")$.")
 	}
@@ -57,7 +29,7 @@ func fetchWord(key string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	value, ok := MatchingValue("[!-~]+", answer)
+	value, ok := commands.MatchingValue("[!-~]+", answer)
 	if !ok {
 		logLine("The parameter " + key + " is not one word.")
 	}
@@ -113,11 +85,11 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 		mtaSTSAliasNames = "mta-sts." + strings.ReplaceAll(mailAliasDomains, ", ", " mta-sts.")
 		recipients += ", " + mailAliasDomains
 	}
-	publishesPGPKey := PublishesPGPKey("/", fileExists)
+	publishesPGPKey := commands.PublishesPGPKey("/", fileExists)
 	// Caddy reads this file with --envfile and fills the Caddyfile's {$VAR} placeholders from it.
 	caddyEnvironment := "DOMAIN=" + domain + "\nACME_EMAIL=" + acmeEmail + "\nWEBSITE_ALIAS_DOMAINS=" + strings.ReplaceAll(websiteAliasDomains, ",", " ") + "\nMTA_STS_ALIAS_NAMES=" + mtaSTSAliasNames + "\nOPENPGPKEY_NAME="
 	if publishesPGPKey {
-		caddyEnvironment += PGPKeyNameOf(domain)
+		caddyEnvironment += commands.PGPKeyNameOf(domain)
 	}
 	if !writeFile("/run/caddy/environment", caddyEnvironment+"\n") {
 		logLine("Writing /run/caddy/environment failed.")
@@ -132,7 +104,7 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 		return false
 	}
 	tailscaledEnvironment := ""
-	if parameterPath == ReleaseTestPath {
+	if parameterPath == commands.ReleaseTestPath {
 		tailscaledEnvironment = "TS_DEBUG_ACME_DIRECTORY_URL=https://acme-staging-v02.api.letsencrypt.org/directory\n"
 	}
 	if !writeFile("/run/tailscaled-environment/environment", tailscaledEnvironment) {
@@ -168,9 +140,9 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 	solomailArguments := []string{"-hostname", "mail." + domain, "-recipients", recipients, "-user", mailUser, "-relay", relayHost + ":465",
 		"-relay-user", relayUsername, "-dkim-domain", domain, "-dkim-selector", dkimSelector,
 		"-mta-sts-mode", mtaSTSMode, "-mta-sts-max-age", mtaSTSMaxAge,
-		"-delivery-socket", "/run/report-deliveries/socket", "-report-addresses", ReportAddressOf(domain)}
+		"-delivery-socket", "/run/report-deliveries/socket", "-report-addresses", commands.ReportAddressOf(domain)}
 	if publishesPGPKey {
-		solomailArguments = append(solomailArguments, "-pgp-public-key", "/"+PGPPublicKeyFile)
+		solomailArguments = append(solomailArguments, "-pgp-public-key", "/"+commands.PGPPublicKeyFile)
 	}
 	for _, file := range []struct {
 		name      string
@@ -196,13 +168,13 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 	}
 	// 2003 is david's user and group number.
 	if !(giveSecret("david-password-hash", 2003, "/run/david/password-hash") &&
-		giveSecret("mail-password-hash", SolomailUser, "/run/solomail/password-hash") &&
-		giveSecret("relay-password", SolomailUser, "/run/solomail/relay-password") &&
-		giveSecret("dkim-key", SolomailUser, "/run/solomail/dkim-key.pem") &&
-		giveSecret("desec-token", SolomailUser, "/run/solomail/desec-token") &&
-		giveSecret("diskey-admin-password-hash", diskeyUser, "/run/diskey/admin-password-hash")) {
+		giveSecret("mail-password-hash", commands.SolomailUser, "/run/solomail/password-hash") &&
+		giveSecret("relay-password", commands.SolomailUser, "/run/solomail/relay-password") &&
+		giveSecret("dkim-key", commands.SolomailUser, "/run/solomail/dkim-key.pem") &&
+		giveSecret("desec-token", commands.SolomailUser, "/run/solomail/desec-token") &&
+		giveSecret("diskey-admin-password-hash", commands.DiskeyUser, "/run/diskey/admin-password-hash")) {
 		return false
 	}
 	// TailscaleUp needs the key only until the VM has joined, so a boot without one goes on.
-	return !fileExists(stateDirectory+"/tailscale-auth-key") || giveSecret("tailscale-auth-key", 0, tailscaleAuthKey)
+	return !fileExists(stateDirectory+"/tailscale-auth-key") || giveSecret("tailscale-auth-key", 0, commands.TailscaleAuthKey)
 }

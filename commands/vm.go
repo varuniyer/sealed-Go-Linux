@@ -1,10 +1,5 @@
 package commands
 
-import (
-	"regexp"
-	"strings"
-)
-
 // ReleaseTestName names the release test's VM, its instance role, and its launch template, and ReleaseTestPath
 // is the Parameter Store path of that VM's keys.
 const ReleaseTestName, ReleaseTestPath = "sealed-go-linux-release-test-vm", "/sealed-go-linux-release-test/"
@@ -23,149 +18,32 @@ var (
 // CandidateAMISuffix follows VM_AMI_NAME in the name of the AMI that the release test boots before publication.
 const CandidateAMISuffix = "-candidate"
 
-// vmParameterPath returns the Parameter Store path of the VM's keys, which its instance role selects: the
-// deployment's VM, or the VM that tests a release before it is published, which runs the same image.
-func vmParameterPath() (string, bool) {
-	role, ok := fetchInstanceRole()
-	if role == ReleaseTestName {
-		return ReleaseTestPath, ok
-	}
-	// The vm-resources commands write the deployment's keys under this path.
-	return "/sealed-go-linux-vm/", ok
+// These constants hold the user and group numbers that /etc/confined.json gives these services, each
+// of which receives its own secrets.
+const (
+	SolomailUser = 2002
+	DiskeyUser   = 2004
+)
+
+// PGPPublicKeyFile is the optional PGP public key, by its path in the repository and, after a "/", in the image.
+// With it, solomail publishes the key through Web Key Directory at openpgpkey.<DOMAIN>.
+const PGPPublicKeyFile = "etc/solomail/pgp-public-key.gpg"
+
+// PublishesPGPKey reports whether the tree at root, a checkout or the image, holds PGPPublicKeyFile, as exists tells.
+func PublishesPGPKey(root string, exists func(path string) bool) bool {
+	return exists(root + PGPPublicKeyFile)
 }
 
-// roleCredentials returns the role's credentials in answer, IMDS's JSON object with AccessKeyId,
-// SecretAccessKey, and Token, and fails unless each is a printable string.
-func roleCredentials(answer string) (accessKeyID string, secretAccessKey string, sessionToken string, ok bool) {
-	start, ok := DocumentStart(answer)
-	if !ok {
-		return "", "", "", false
-	}
-	accessKeyID, ok = memberText(answer, start, "AccessKeyId")
-	if !ok || !isPrintable(accessKeyID) {
-		return "", "", "", false
-	}
-	secretAccessKey, ok = memberText(answer, start, "SecretAccessKey")
-	if !ok || !isPrintable(secretAccessKey) {
-		return "", "", "", false
-	}
-	sessionToken, ok = memberText(answer, start, "Token")
-	if !ok || !isPrintable(sessionToken) {
-		return "", "", "", false
-	}
-	return accessKeyID, secretAccessKey, sessionToken, true
+// PGPKeyNameOf returns the DNS name under which the domain's PGP public key is published.
+func PGPKeyNameOf(domain string) string {
+	return "openpgpkey." + domain
 }
 
-func readParameterValue(key string) (string, bool) {
-	path, ok := vmParameterPath()
-	if !ok {
-		return "", false
-	}
-	answer, ok := awsAPI("ssm", "AmazonSSM.GetParameter", "{\"Name\":"+quote(path+key)+",\"WithDecryption\":true}")
-	if !ok {
-		return "", false
-	}
-	start, ok := DocumentStart(answer)
-	if !ok {
-		logLine("Parameter Store's answer is no JSON object.")
-		return "", false
-	}
-	parameter, ok := memberValue(answer, start, "Parameter")
-	if !ok {
-		logLine("Parameter Store's answer holds no parameter.")
-		return "", false
-	}
-	value, ok := memberText(answer, parameter, "Value")
-	if !ok {
-		logLine("Parameter Store's answer holds no value.")
-	}
-	return value, ok
+// ReportAddressOf returns the address that takes the domain's DMARC and TLS reports, which solomail hands
+// to report-server.
+func ReportAddressOf(domain string) string {
+	return "reports@" + domain
 }
 
-func listParameterKeys() ([]string, bool) {
-	// Parameter Store lists at most ten parameters for each call, and NextToken names the next page.
-	path, ok := vmParameterPath()
-	if !ok {
-		return nil, false
-	}
-	var names []string
-	request := "{\"Path\":" + quote(path) + "}"
-	for {
-		page, ok := awsAPI("ssm", "AmazonSSM.GetParametersByPath", request)
-		if !ok {
-			return nil, false
-		}
-		start, ok := DocumentStart(page)
-		if !ok {
-			logLine("Parameter Store's page is no JSON object.")
-			return nil, false
-		}
-		parameters, ok := memberValue(page, start, "Parameters")
-		if !ok {
-			logLine("Parameter Store's page holds no parameters.")
-			return nil, false
-		}
-		items, ok := ItemStarts(page, parameters)
-		if !ok {
-			logLine("Parameter Store's parameters are no JSON array.")
-			return nil, false
-		}
-		for _, item := range items {
-			name, ok := memberText(page, item, "Name")
-			if !ok {
-				logLine("A parameter of Parameter Store's page has no name.")
-				return nil, false
-			}
-			names = append(names, strings.TrimPrefix(name, path))
-		}
-		next, found := memberValue(page, start, "NextToken")
-		if !found || byteAt(page, next) == 'n' {
-			return names, true
-		}
-		token, ok := StringAt(page, next)
-		if !ok {
-			logLine("Parameter Store's NextToken is no string.")
-			return nil, false
-		}
-		request = "{\"Path\":" + quote(path) + ",\"NextToken\":" + quote(token) + "}"
-	}
-}
-
-// secretStoreKey is a letter or a digit followed by letters, digits, ".", "_", and "-", so it holds
-// no "/" and begins with no ".".
-var secretStoreKey = regexp.MustCompile(`\A[A-Za-z0-9][A-Za-z0-9._-]*\z`)
-
-// IsSecretStoreKey reports whether key names a file in the secret store.
-func IsSecretStoreKey(key string) bool {
-	return secretStoreKey.MatchString(key)
-}
-
-// StorePendingSecrets stores each member of pending, a JSON object of strings, in the file of the
-// secret store's directory that its key names. It checks every member before it writes a file.
-func StorePendingSecrets(directory string, pending string) bool {
-	start, ok := DocumentStart(pending)
-	var entries []Entry
-	if ok {
-		entries, ok = ReadEntries(pending, start)
-	}
-	for _, entry := range entries {
-		_, isString := StringAt(pending, entry.Start)
-		if ok = IsSecretStoreKey(entry.Key) && isString; !ok {
-			break
-		}
-	}
-	if !ok {
-		logLine("pending-secrets is no JSON object of strings whose keys each match " + secretStoreKey.String() + ".")
-		return false
-	}
-	for _, entry := range entries {
-		value, _ := StringAt(pending, entry.Start)
-		// A new file beside the stored one takes its place by rename, so a reader sees the old file or the
-		// new one.
-		path := directory + "/" + entry.Key
-		if !writeFile(path+".new", value) || !rename(path+".new", path) {
-			return false
-		}
-	}
-	return true
-}
+// TailscaleAuthKey is the path where boot-configuration writes the auth key for TailscaleUp.
+const TailscaleAuthKey = "/run/boot-configuration/tailscale-auth-key"
