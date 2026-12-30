@@ -10,21 +10,25 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"commands/netlink"
 )
 
 // The expected bytes are the requests that iproute2 7.0.0's devlink sent for
 // "dev param set pci/0000:00:05.0 name enable_phc value true cmode driverinit" and "dev reload",
 // without their sequence numbers and port IDs.
 func TestEnablePHCSendsDevlinksRequests(t *testing.T) {
-	savedGlob, savedExchange := matchingPaths, netlinkExchange
-	t.Cleanup(func() { matchingPaths, netlinkExchange = savedGlob, savedExchange })
+	savedGlob, savedExchange := matchingPaths, netlink.Exchange
+	t.Cleanup(func() { matchingPaths, netlink.Exchange = savedGlob, savedExchange })
 	var requests [][]byte
 	matchingPaths = func(string) ([]string, error) { return []string{"/sys/bus/pci/drivers/ena/0000:00:05.0"}, nil }
-	netlinkExchange = func(request []byte) ([]syscall.NetlinkMessage, error) {
+	netlink.Exchange = func(_ int, request []byte) ([]syscall.NetlinkMessage, error) {
 		requests = append(requests, request)
-		// The controller's reply holds the generic header, the family's name, and its number, 20.
-		data := append([]byte{1, 2, 0, 0}, textAttribute(controlFamilyName, "devlink")...)
-		data = append(data, attribute(controlFamilyID, binary.NativeEndian.AppendUint16(nil, 20))...)
+		// The controller's reply holds the generic header, the family's name in attribute 2, and its number, 20,
+		// in attribute 1. The test writes linux/genetlink.h's numbers itself, so a wrong constant of the netlink
+		// package fails it.
+		data := append([]byte{1, 2, 0, 0}, netlink.TextAttribute(2, "devlink")...)
+		data = append(data, netlink.Attribute(1, binary.NativeEndian.AppendUint16(nil, 20))...)
 		return []syscall.NetlinkMessage{{Data: data}}, nil
 	}
 	if err := enablePHC(); err != nil {
