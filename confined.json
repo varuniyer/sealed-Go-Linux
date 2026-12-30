@@ -90,6 +90,33 @@
       }
     },
     {
+      "mount": {
+        "source": "overlay",
+        "target": "/etc",
+        "filesystem": "overlay",
+        "mount_flags": [
+          "remount",
+          "nosuid",
+          "nodev",
+          "noexec"
+        ],
+        "mount_options": ""
+      }
+    },
+    {
+      "mount": {
+        "source": "devtmpfs",
+        "target": "/dev",
+        "filesystem": "devtmpfs",
+        "mount_flags": [
+          "remount",
+          "nosuid",
+          "noexec"
+        ],
+        "mount_options": ""
+      }
+    },
+    {
       "run_command": [
         "/usr/libexec/vm-setup",
         "set-sysctls",
@@ -163,6 +190,23 @@
         "/dev"
       ],
       "timeout_seconds": 30
+    },
+    {
+      "run_command": [
+        "/usr/libexec/vm-setup",
+        "relabel",
+        "/dev"
+      ],
+      "capabilities": [
+        "CAP_FOWNER",
+        "CAP_DAC_READ_SEARCH"
+      ],
+      "read_paths": [
+        "/etc/selinux"
+      ],
+      "write_paths": [
+        "/dev"
+      ]
     },
     {
       "run_command": [
