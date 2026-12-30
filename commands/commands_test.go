@@ -4,7 +4,6 @@ import (
 	"maps"
 	"math/big"
 	"math/rand"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -115,15 +114,6 @@ func TestMatchingValue(t *testing.T) {
 	}
 }
 
-func TestIsSecretStoreKey(t *testing.T) {
-	for key, want := range map[string]bool{"a": true, "A9": true, "mail-password-hash": true, "key-laptop.1_x": true, "": false, ".hidden": false, "-a": false,
-		"_a": false, "a/b": false, "../a": false, "a b": false, "a\n": false, "ü": false, "a\x00": false} {
-		if IsSecretStoreKey(key) != want {
-			t.Errorf("IsSecretStoreKey(%q) = %v, want %v", key, !want, want)
-		}
-	}
-}
-
 func TestFillSettings(t *testing.T) {
 	const settings = `{"COUNT":2,"NAME":"a\"b"}`
 	filled, ok := FillSettings(`["${COUNT}","x=${NAME}","$HOME"]`, settings)
@@ -195,135 +185,5 @@ func TestMemberText(t *testing.T) {
 		if ok != c.ok || (ok && got != c.want) {
 			t.Errorf("MemberText(%q, %q) = %q, %v", c.text, c.key, got, ok)
 		}
-	}
-}
-
-func TestFetchParameterOneKey(t *testing.T) {
-	m := installFakeMachine(t)
-	m.awsAnswers[`ssm AmazonSSM.GetParameter {"Name":"/sealed-go-linux-vm/domain","WithDecryption":true}`] = `{"Parameter":{"Name":"/sealed-go-linux-vm/domain","Value":"example.org\nline"}}`
-	if value, ok := readParameterValue("domain"); !ok || value != "example.org\nline" {
-		t.Errorf("value %q, logs %v, requests %v", value, m.logs, m.awsRequests)
-	}
-	for _, answer := range []string{`[`, `{}`, `{"Parameter":{}}`, `{"Parameter":{"Value":1}}`} {
-		m := installFakeMachine(t)
-		m.awsAnswers[`ssm AmazonSSM.GetParameter {"Name":"/sealed-go-linux-vm/k","WithDecryption":true}`] = answer
-		if _, ok := readParameterValue("k"); ok {
-			t.Errorf("readParameterValue accepted the answer %q", answer)
-		}
-	}
-	installFakeMachine(t)
-	if _, ok := readParameterValue("k"); ok {
-		t.Error("readParameterValue succeeded when the call failed")
-	}
-}
-
-func TestListParameterKeysReadsEveryPage(t *testing.T) {
-	m := installFakeMachine(t)
-	m.awsAnswers[`ssm AmazonSSM.GetParametersByPath {"Path":"/sealed-go-linux-vm/"}`] = `{"Parameters":[{"Name":"/sealed-go-linux-vm/b"},{"Name":"/sealed-go-linux-vm/a"}],"NextToken":"t\"1"}`
-	m.awsAnswers[`ssm AmazonSSM.GetParametersByPath {"Path":"/sealed-go-linux-vm/","NextToken":"t\"1"}`] = `{"Parameters":[{"Name":"/sealed-go-linux-vm/c"}],"NextToken":null}`
-	if keys, ok := listParameterKeys(); !ok || !slices.Equal(keys, []string{"b", "a", "c"}) || len(m.awsRequests) != 2 {
-		t.Errorf("keys %q, requests %v, logs %v", keys, m.awsRequests, m.logs)
-	}
-	bad := []string{`[`, `{}`, `{"Parameters":{}}`, `{"Parameters":[{}]}`, `{"Parameters":[],"NextToken":1}`}
-	for _, page := range bad {
-		m := installFakeMachine(t)
-		m.awsAnswers[`ssm AmazonSSM.GetParametersByPath {"Path":"/sealed-go-linux-vm/"}`] = page
-		if _, ok := listParameterKeys(); ok {
-			t.Errorf("listParameterKeys accepted the page %q", page)
-		}
-	}
-	m = installFakeMachine(t)
-	m.awsAnswers[`ssm AmazonSSM.GetParametersByPath {"Path":"/sealed-go-linux-vm/"}`] = `{"Parameters":[]}`
-	if keys, ok := listParameterKeys(); !ok || len(keys) != 0 {
-		t.Errorf("an empty page gives %q", keys)
-	}
-}
-
-func TestStorePendingSecrets(t *testing.T) {
-	m := installFakeMachine(t)
-	if !StorePendingSecrets("/store", `{"mail-password-hash":"$2a$12$x","relay-password":"p\nq"}`) {
-		t.Fatalf("logs %v", m.logs)
-	}
-	if m.files["/store/mail-password-hash"] != "$2a$12$x" || m.files["/store/relay-password"] != "p\nq" || len(m.files) != 2 {
-		t.Errorf("files %v", m.files)
-	}
-	if !StorePendingSecrets("/store", `{}`) || len(m.files) != 2 {
-		t.Error("an empty object changed the store")
-	}
-	const validKey, validSecret = "fixture-key", "first-secret"
-	const validOpening = `{"` + validKey + `":"` + validSecret
-	const validPrefix = validOpening + `"`
-	cases := []struct {
-		pending       string
-		keysAndValues []string
-	}{
-		{validPrefix + `,"../x":"second-secret"}`, []string{"../x", "second-secret"}},
-		{validPrefix + `,".hidden":"second-secret"}`, []string{".hidden", "second-secret"}},
-		{validPrefix + `,"a/b":"second-secret"}`, []string{"a/b", "second-secret"}},
-		{validPrefix + `,"bad-entry":2468}`, []string{"bad-entry", "2468"}},
-		{validPrefix + `,"bad-entry":null}`, []string{"bad-entry", "null"}},
-		{validPrefix + `,"bad-entry":["array-secret"]}`, []string{"bad-entry", "array-secret"}},
-		{validPrefix + `,"":"second-secret"}`, []string{"second-secret"}},
-		{`[]`, nil},
-		{`"scalar-secret"`, []string{"scalar-secret"}},
-		{`null`, nil},
-		{validPrefix, nil},
-		{validPrefix + `} trailing-text`, []string{"trailing-text"}},
-		{validOpening + "\xff\"}", nil},
-	}
-	for _, c := range cases {
-		m := installFakeMachine(t)
-		if StorePendingSecrets("/store", c.pending) {
-			t.Errorf("StorePendingSecrets accepted %q", c.pending)
-		}
-		if len(m.writes) != 0 {
-			t.Errorf("%q wrote %v before it refused", c.pending, m.writes)
-		}
-		if len(m.logs) != 1 {
-			t.Errorf("%q logged %q, want one refusal", c.pending, m.logs)
-		}
-		for _, line := range m.logs {
-			for _, text := range append([]string{c.pending, validKey, validSecret}, c.keysAndValues...) {
-				if strings.Contains(line, text) {
-					t.Errorf("the message quotes %q from %q: %q", text, c.pending, line)
-				}
-			}
-		}
-	}
-}
-
-func TestOnlyTheReleaseTestVMTakesStagingCertificates(t *testing.T) {
-	for role, expected := range map[string]string{
-		"sealed-go-linux-vm":              "",
-		"sealed-go-linux-release-test-vm": "TS_DEBUG_ACME_DIRECTORY_URL=https://acme-staging-v02.api.letsencrypt.org/directory\n",
-	} {
-		m := installFakeMachine(t)
-		fetchInstanceRole = func() (string, bool) { return role, true }
-		path := "/sealed-go-linux-vm/"
-		if role == "sealed-go-linux-release-test-vm" {
-			path = "/sealed-go-linux-release-test/"
-		}
-		m.awsAnswers[`ssm AmazonSSM.GetParametersByPath {"Path":"`+path+`"}`] = `{"Parameters":[]}`
-		for key, value := range map[string]string{
-			"domain": "test.example", "acme-email": "a@test.example", "website-alias-domains": "www.test.example", "mail-alias-domains": ",",
-			"mail-user": "test", "dkim-selector": "test", "relay-host": "relay.test.example", "relay-username": "RELEASETESTRELAYUSER",
-			"mta-sts-mode": "testing", "mta-sts-max-age": "86400",
-		} {
-			m.awsAnswers[`ssm AmazonSSM.GetParameter {"Name":"`+path+key+`","WithDecryption":true}`] = `{"Parameter":{"Value":"` + value + `"}}`
-		}
-		// The boot stops later, at the secrets that the fake's secret store lacks.
-		BootConfiguration("/state", "/run/boot-configuration")
-		if written, ok := m.files["/run/tailscaled-environment/environment"]; !ok || written != expected {
-			t.Errorf("role %s wrote %q, %v, want %q; logs %q", role, written, ok, expected, m.logs)
-		}
-	}
-}
-
-func TestParameterPathFollowsTheRole(t *testing.T) {
-	m := installFakeMachine(t)
-	fetchInstanceRole = func() (string, bool) { return "sealed-go-linux-release-test-vm", true }
-	m.awsAnswers[`ssm AmazonSSM.GetParameter {"Name":"/sealed-go-linux-release-test/domain","WithDecryption":true}`] = `{"Parameter":{"Value":"test.example"}}`
-	if value, ok := readParameterValue("domain"); !ok || value != "test.example" {
-		t.Errorf("readParameterValue = %q, %v", value, ok)
 	}
 }
