@@ -173,9 +173,16 @@
         "CAP_SYS_ADMIN",
         "CAP_SYS_RESOURCE"
       ],
-      "disabled_defaults": [
-        "system_call_filter"
-      ],
+      "generate": {
+        "main_package_directory": "project-sources/erofs-verity-image",
+        "settings": [
+          "allowed_system_calls",
+          "allowed_arguments"
+        ],
+        "never_called": [
+          "initialize"
+        ]
+      },
       "read_paths": "any",
       "write_paths": "any",
       "execute_paths": "any",
@@ -185,9 +192,7 @@
         3241737476,
         3241737478,
         3241737481,
-        4712,
         4713,
-        2148012658,
         1074292240
       ],
       "timeout_seconds": 600
@@ -368,6 +373,9 @@
         "settings": [
           "allowed_system_calls",
           "allowed_arguments"
+        ],
+        "never_called": [
+          "initialize"
         ]
       },
       "command": [
@@ -409,6 +417,9 @@
         "settings": [
           "allowed_system_calls",
           "allowed_arguments"
+        ],
+        "never_called": [
+          "initialize"
         ]
       },
       "command": [
