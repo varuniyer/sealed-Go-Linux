@@ -1061,7 +1061,7 @@
         "-desec-token",
         "/run/solomail/desec-token",
         "-mta-sts-listen",
-        "127.0.0.1:8480",
+        "fd/6",
         "-tls-ended-by-proxy",
         "-large-message-count",
         "${SOLOMAIL_LARGE_MESSAGE_COUNT}"
@@ -1087,9 +1087,7 @@
         443,
         465
       ],
-      "bind_tcp_ports": [
-        8480
-      ],
+      "bind_tcp_ports": [],
       "restart": true,
       "arguments_file": "/run/boot-configuration/solomail-arguments",
       "connect_udp_ports": [
@@ -1106,7 +1104,8 @@
       "listen": [
         "unix:/run/tailnet-backends/submission",
         "unix:/run/tailnet-backends/imap",
-        "tcp:25"
+        "tcp:25",
+        "unix:/run/caddy-backends/mta-sts"
       ],
       "read_paths": [
         "/etc",
@@ -1125,8 +1124,7 @@
       "memory_max": "512M",
       "destinations": [
         "resolvers",
-        "tcp:public:443",
-        "tcp:loopback:8480"
+        "tcp:public:443"
       ],
       "generate": {
         "system_call_list_file": "caddy-binary/caddy-system-calls.list",
@@ -1159,14 +1157,16 @@
       ],
       "connect_tcp_ports": [
         53,
-        443,
-        8480
+        443
       ],
       "bind_tcp_ports": [],
       "read_paths": [
         "/etc",
         "/usr/share",
         "/run/caddy"
+      ],
+      "connect_unix_paths": [
+        "/run/caddy-backends"
       ],
       "write_paths": [
         "/var/lib/caddy"
