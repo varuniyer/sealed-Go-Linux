@@ -8,8 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"commands/uefivars"
 	"commands/versionlist"
+
+	"github.com/varuniyer/EROFS-verity-image/uefivars"
 )
 
 // publish uploads the release's files to its own directory and then moves latest, so latest names only files that

@@ -11,9 +11,10 @@ import (
 	"strings"
 
 	"commands"
-	"commands/authenticode"
 	"commands/buildstage"
 	"commands/kconfig"
+
+	"github.com/varuniyer/EROFS-verity-image/authenticode"
 )
 
 const (

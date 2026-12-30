@@ -31,8 +31,9 @@ type fakeMachine struct {
 	key     *rsa.PrivateKey
 }
 
-// testdata is the authenticode package's, resolved before a test changes the working directory.
-var testdata, _ = filepath.Abs("../authenticode/testdata")
+// testdata is the authenticode package's, in the checkout that go.mod names, resolved before a test changes the
+// working directory.
+var testdata, _ = filepath.Abs("../../../EROFS-verity-image/authenticode/testdata")
 
 func installFakeMachine(t *testing.T) *fakeMachine {
 	t.Helper()
