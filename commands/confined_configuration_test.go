@@ -38,6 +38,7 @@ func TestConfinedPathListsKeepSecretsFromOtherServices(t *testing.T) {
 		"/run/boot-configuration":     {"boot-configuration", "tailscale-up"},
 		"/run/tailscale":              {"tailscaled", "tailscale-up"},
 		"/run/tailnet-backends":       {"tailscaled"},
+		"/run/caddy-backends":         {"caddy"},
 		"/run/report-deliveries":      {"solomail"},
 		"/run/release-fetcher":        {"update"},
 		"/dev/mapper":                 nil,
