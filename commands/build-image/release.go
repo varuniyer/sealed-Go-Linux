@@ -166,6 +166,9 @@ func (b *build) makeRelease(release int) error {
 			return err
 		}
 	}
+	if err := kconfig.CheckFragment(kernelTreeDirectory+"/.config", "kernel/config-fragment"); err != nil {
+		return err
+	}
 	// KMS signs the signature's attributes, and authenticode.Sign checks the result under the certificate that the
 	// firmware trusts.
 	certificate, err := capture("aws", "ssm", "get-parameter", "--name", b.settings["BUILD_PARAMETER_PATH"]+"secureboot-certificate", "--query", "Parameter.Value", "--output", "text")

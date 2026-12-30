@@ -1,7 +1,9 @@
-// Package kconfig holds what the kernel builds share: the merging of configuration fragments and the make command.
+// Package kconfig holds what the kernel builds share: the merging and the check of configuration fragments and the
+// make command.
 package kconfig
 
 import (
+	"fmt"
 	"os"
 	"strings"
 )
@@ -53,4 +55,38 @@ func MergeFiles(configurationFile, fragmentFile, outputFile string) error {
 		return err
 	}
 	return os.WriteFile(outputFile, []byte(merge(string(configuration), string(fragment))), 0o644)
+}
+
+// CheckFragment fails unless the configuration holds each option of the fragment, where "is not set" also holds
+// for an option that the configuration lacks.
+func CheckFragment(configurationFile, fragmentFile string) error {
+	configuration, err := os.ReadFile(configurationFile)
+	if err != nil {
+		return err
+	}
+	fragment, err := os.ReadFile(fragmentFile)
+	if err != nil {
+		return err
+	}
+	held := map[string]string{}
+	for _, line := range strings.Split(string(configuration), "\n") {
+		if name, value, set := strings.Cut(line, "="); set {
+			held[name] = value
+		}
+	}
+	for _, line := range strings.Split(string(fragment), "\n") {
+		name, stated := Option(line)
+		if !stated {
+			continue
+		}
+		current, present := held[name]
+		if _, value, set := strings.Cut(line, "="); set {
+			if !present || current != value {
+				return fmt.Errorf("the configuration holds %s=%s in place of %s", name, current, value)
+			}
+		} else if present {
+			return fmt.Errorf("the configuration sets %s, which the fragment leaves off", name)
+		}
+	}
+	return nil
 }

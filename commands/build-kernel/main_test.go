@@ -4,31 +4,12 @@ import (
 	"encoding/pem"
 	"errors"
 	"os"
-	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
+
+	"commands/kconfig"
 )
-
-func writeFile(t *testing.T, content string) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "file")
-	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	return path
-}
-
-func TestCheckFragment(t *testing.T) {
-	configuration := writeFile(t, "CONFIG_CFI=y\n# CONFIG_RUST is not set\nCONFIG_KEY=\"\"\n")
-	if err := checkFragment(configuration, writeFile(t, "# A comment.\nCONFIG_CFI=y\n# CONFIG_RUST is not set\n# CONFIG_ABSENT is not set\nCONFIG_KEY=\"\"\n")); err != nil {
-		t.Error(err)
-	}
-	for _, fragment := range []string{"CONFIG_MODULE_SIG=y\n", "CONFIG_CFI=m\n", "# CONFIG_CFI is not set\n"} {
-		if err := checkFragment(configuration, writeFile(t, fragment)); err == nil {
-			t.Errorf("checkFragment accepted %q", fragment)
-		}
-	}
-}
 
 func TestCheckVersion(t *testing.T) {
 	makefile := func(sublevel, extra string) string {
@@ -71,5 +52,51 @@ func TestKeepCertificateAloneDropsTheKeyInsideTheTree(t *testing.T) {
 	}
 	if content, err := os.ReadFile(outside); err != nil || !slices.Equal(content, both) {
 		t.Errorf("wrote outside the tree: %q, %v", content, err)
+	}
+}
+
+func TestConfigureTurnsModulesOffBeforeTheFragmentCheck(t *testing.T) {
+	for _, test := range []struct {
+		fragment string
+		fails    bool
+	}{
+		{"CONFIG_DRIVER=y\n# CONFIG_UNUSED is not set\n", false},
+		{"CONFIG_DRIVER=m\n", true},
+	} {
+		configuration := t.TempDir() + "/.config"
+		fragment := t.TempDir() + "/fragment"
+		if err := errors.Join(os.WriteFile(configuration, []byte("CONFIG_UPSTREAM_MODULE=m\nCONFIG_DRIVER=m\nCONFIG_UNUSED=y\n"), 0o644),
+			os.WriteFile(fragment, []byte(test.fragment), 0o644)); err != nil {
+			t.Fatal(err)
+		}
+		var targets []string
+		// The stand-in for make leaves each option off that the configuration builds as a module, as mod2noconfig does.
+		err := configure(func(commandLine ...string) error {
+			target := commandLine[len(commandLine)-1]
+			targets = append(targets, target)
+			if !slices.Equal(commandLine[:len(commandLine)-1], kconfig.MakeLLVM) || target != "mod2noconfig" {
+				return nil
+			}
+			merged, err := os.ReadFile(configuration)
+			if err != nil {
+				return err
+			}
+			var kept []string
+			for _, line := range strings.Split(string(merged), "\n") {
+				if !strings.HasSuffix(line, "=m") {
+					kept = append(kept, line)
+				}
+			}
+			return os.WriteFile(configuration, []byte(strings.Join(kept, "\n")), 0o644)
+		}, configuration, fragment)
+		if (err != nil) != test.fails {
+			t.Errorf("%q: %v", test.fragment, err)
+		}
+		if !slices.Equal(targets, []string{"olddefconfig", "mod2noconfig"}) {
+			t.Errorf("%q: make ran %q", test.fragment, targets)
+		}
+		if resolved, err := os.ReadFile(configuration); err != nil || strings.Contains(string(resolved), "=m") {
+			t.Errorf("%q: the configuration keeps a module: %q, %v", test.fragment, resolved, err)
+		}
 	}
 }

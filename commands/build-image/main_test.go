@@ -256,7 +256,8 @@ func prepareRelease(t *testing.T, m *fakeMachine) {
 	}
 	if err := errors.Join(os.MkdirAll("kernel-modules/7.0", 0o755), os.WriteFile("kernel-command-line", []byte("panic=10\n"), 0o644),
 		os.Mkdir("erofs-verity-image", 0o755), os.WriteFile("erofs-verity-image/pcr.pub", public, 0o644),
-		os.Mkdir("kernel-tree", 0o755), os.WriteFile("kernel-tree/base.config", nil, 0o644)); err != nil {
+		os.Mkdir("kernel-tree", 0o755), os.WriteFile("kernel-tree/base.config", []byte("CONFIG_CFI=y\n"), 0o644),
+		os.Mkdir("kernel", 0o755), os.WriteFile("kernel/config-fragment", []byte("CONFIG_CFI=y\n"), 0o644)); err != nil {
 		t.Fatal(err)
 	}
 	// The containers, which the fake leaves out, write these files.
@@ -323,6 +324,26 @@ func TestMakeReleaseStopsAtASignatureOfAnotherKey(t *testing.T) {
 				t.Errorf("continued: %q", m.lines)
 			}
 		})
+	}
+}
+
+func TestMakeReleaseStopsAtARelinkThatDroppedAnOptionOfTheFragment(t *testing.T) {
+	m := installFakeMachine(t)
+	prepareRelease(t, m)
+	fake := run
+	run = func(commandLine ...string) error {
+		if slices.Contains(commandLine, "olddefconfig") {
+			if err := os.WriteFile("kernel-tree/.config", []byte("# CONFIG_CFI is not set\n"), 0o644); err != nil {
+				return err
+			}
+		}
+		return fake(commandLine...)
+	}
+	if err := testBuild().makeRelease(5); err == nil {
+		t.Fatal("makeRelease passed")
+	}
+	if slices.ContainsFunc(m.lines, func(line string) bool { return strings.Contains(line, "kms sign") }) {
+		t.Errorf("continued: %q", m.lines)
 	}
 }
 

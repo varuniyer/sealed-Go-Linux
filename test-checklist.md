@@ -23,6 +23,8 @@ Each item names a claim of AGENTS.md and the run or check that settles it.
 - A build instance mounts the fetched builder, assembles every stage from it under SELinux enforcing, relinks the kernel, runs the release tools without a network, and runs the image's tailscaled for the release test. `build-image` has run only against a fake machine.
 - The scope that `build-stage` runs in refuses a stage's command IMDS and every other private address, and resolves names through systemd-resolved's stub there.
 - The kernel-toolchain and kernel stages, the kernel relink in `-in kernel-toolchain`, and the source-builder stage's native build pass under their port and socket lists. The source-builder and relink commands have a loopback interface alone.
+- The kernel stage's `make mod2noconfig` passes in the builder's root, where it has run only with Fedora 45's host tools, and the builder's OpenSSL makes the ML-DSA-87 key. The first build must show the kernel stage pass and a `usr/lib/modules/<release>` directory without a `.ko` file.
+- The relink's check of the configuration against kernel/config-fragment passes with kernel.org's toolchain. Its run so far used Fedora's clang and a stand-in linker. The first build must pass the relink.
 
 ## The first release tests
 

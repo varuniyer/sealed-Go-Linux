@@ -60,38 +60,19 @@ func checkVersion(makefile string, parts []string) error {
 	return nil
 }
 
-// checkFragment fails unless the configuration holds each option of the fragment, where "is not set" also holds
-// for an option that the configuration lacks.
-func checkFragment(configurationFile, fragmentFile string) error {
-	configuration, err := os.ReadFile(configurationFile)
-	if err != nil {
+// configure merges the fragment over the tree's configuration and has make resolve it. mod2noconfig turns off each
+// option that is left as a module, because the command line's nomodule refuses every load.
+func configure(runMake func(commandLine ...string) error, configuration, fragment string) error {
+	if err := kconfig.MergeFiles(configuration, fragment, configuration); err != nil {
 		return err
 	}
-	fragment, err := os.ReadFile(fragmentFile)
-	if err != nil {
-		return err
-	}
-	held := map[string]string{}
-	for _, line := range strings.Split(string(configuration), "\n") {
-		if name, value, set := strings.Cut(line, "="); set {
-			held[name] = value
+	for _, target := range []string{"olddefconfig", "mod2noconfig"} {
+		if err := runMake(append(kconfig.MakeLLVM, target)...); err != nil {
+			return err
 		}
 	}
-	for _, line := range strings.Split(string(fragment), "\n") {
-		name, stated := kconfig.Option(line)
-		if !stated {
-			continue
-		}
-		current, present := held[name]
-		if _, value, set := strings.Cut(line, "="); set {
-			if !present || current != value {
-				return fmt.Errorf("the configuration holds %s=%s in place of %s", name, current, value)
-			}
-		} else if present {
-			return fmt.Errorf("the configuration sets %s, which the fragment leaves off", name)
-		}
-	}
-	return nil
+	// olddefconfig drops an option whose dependencies are unmet, and mod2noconfig one that the fragment builds as a module.
+	return kconfig.CheckFragment(configuration, fragment)
 }
 
 func build(release string) error {
@@ -132,16 +113,8 @@ func build(release string) error {
 	if err := asNobody(append(kconfig.MakeLLVM, "defconfig", "virt.config", "hardening.config")...); err != nil {
 		return err
 	}
-	configuration := kernelTreeDirectory + "/.config"
 	// make rewrote .config, which keeps nobody as its owner.
-	if err := kconfig.MergeFiles(configuration, deploymentFragment, configuration); err != nil {
-		return err
-	}
-	if err := asNobody(append(kconfig.MakeLLVM, "olddefconfig")...); err != nil {
-		return err
-	}
-	// olddefconfig drops an option whose dependencies are unmet.
-	if err := checkFragment(configuration, deploymentFragment); err != nil {
+	if err := configure(asNobody, kernelTreeDirectory+"/.config", deploymentFragment); err != nil {
 		return err
 	}
 	for _, step := range [][]string{
@@ -153,7 +126,7 @@ func build(release string) error {
 			return err
 		}
 	}
-	// The signing key has signed the modules, so the tree keeps the certificate alone.
+	// No later step signs with the key, so the tree keeps the certificate alone.
 	return keepCertificateAlone(kernelTreeDirectory, "certs/signing_key.pem")
 }
 
