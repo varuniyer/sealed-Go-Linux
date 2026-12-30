@@ -21,6 +21,12 @@ Parameters:
     Type: String
   ErofsVerityImageRepository:
     Type: String
+  Dns01CertificatesRepository:
+    Type: String
+  GoCiChecksRepository:
+    Type: String
+  Pbkdf2PasswordsRepository:
+    Type: String
   TcpairRepository:
     Type: String
   SignedGoBuildRepository:
@@ -299,6 +305,9 @@ Resources:
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${PhcClockSyncRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${ErofsVerityImageRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${TcpairRepository}
+                  - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${Dns01CertificatesRepository}
+                  - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${GoCiChecksRepository}
+                  - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${Pbkdf2PasswordsRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${SignedGoBuildRepository}
               - Effect: Allow
                 Action: kms:Sign
@@ -576,7 +585,7 @@ Resources:
                   ExecStart=/go/bin/go -C commands run ./start-build ${AWS::Region} website=${WebsiteRepository} signed-go-build=${SignedGoBuildRepository} \
                       project-sources/confined=${ConfinedRepository} project-sources/david=${DavidRepository} project-sources/solomail=${SolomailRepository} \
                       project-sources/diskey=${DiskeyRepository} project-sources/phc-clock-sync=${PhcClockSyncRepository} project-sources/erofs-verity-image=${ErofsVerityImageRepository} \
-                      project-sources/tcpair=${TcpairRepository}
+                      project-sources/tcpair=${TcpairRepository} project-sources/DNS-01-certificates=${Dns01CertificatesRepository} project-sources/Go-CI-checks=${GoCiChecksRepository} project-sources/PBKDF2-passwords=${Pbkdf2PasswordsRepository}
                   ExecStopPost=-echo "The run ended with $SERVICE_RESULT."
                   ExecStopPost=-aws s3 cp --quiet /var/log/build.log "s3://${BuildLogBucket}/${BuildLog}"
                   ExecStopPost=shutdown -h now
@@ -779,6 +788,10 @@ Resources:
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${PhcClockSyncRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${ErofsVerityImageRepository}
                   - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${TcpairRepository}
+                  - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${Dns01CertificatesRepository}
+                  - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${GoCiChecksRepository}
+                  - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${Pbkdf2PasswordsRepository}
+                  - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${SignedGoBuildRepository}
               - Effect: Allow
                 Action: s3:PutObject
                 Resource:
@@ -838,10 +851,10 @@ Resources:
                   ExecStart=dnf install -y -q git-core
                   ExecStart=git -c "credential.helper=!aws codecommit credential-helper" -c credential.UseHttpPath=true clone -q --branch main https://git-codecommit.${AWS::Region}.amazonaws.com/v1/repos/${Repository} /root/sealed-Go-Linux
                   ExecStart=/bin/bash instance/fetch-go.sh
-                  ExecStart=/go/bin/go -C commands run ./test-projects ${AWS::Region} ${BuildLogBucket} \
+                  ExecStart=/go/bin/go -C commands run ./test-projects ${AWS::Region} ${BuildLogBucket} signed-go-build=${SignedGoBuildRepository} \
                       project-sources/confined=${ConfinedRepository} project-sources/david=${DavidRepository} project-sources/solomail=${SolomailRepository} \
                       project-sources/diskey=${DiskeyRepository} project-sources/phc-clock-sync=${PhcClockSyncRepository} project-sources/erofs-verity-image=${ErofsVerityImageRepository} \
-                      project-sources/tcpair=${TcpairRepository}
+                      project-sources/tcpair=${TcpairRepository} project-sources/DNS-01-certificates=${Dns01CertificatesRepository} project-sources/Go-CI-checks=${GoCiChecksRepository} project-sources/PBKDF2-passwords=${Pbkdf2PasswordsRepository}
                   ExecStopPost=-echo "The run ended with $SERVICE_RESULT."
                   ExecStopPost=-aws s3 cp --quiet /var/log/test.log "s3://${BuildLogBucket}/test.log"
                   ExecStopPost=shutdown -h now
@@ -1098,6 +1111,9 @@ Resources:
           - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${PhcClockSyncRepository}
           - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${ErofsVerityImageRepository}
           - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${TcpairRepository}
+          - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${Dns01CertificatesRepository}
+          - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${GoCiChecksRepository}
+          - !Sub arn:aws:codecommit:${AWS::Region}:${AWS::AccountId}:${Pbkdf2PasswordsRepository}
         detail:
           event:
             - referenceCreated

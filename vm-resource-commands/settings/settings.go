@@ -34,6 +34,9 @@ type Settings struct {
 	PHCClockSyncRepository                    string
 	ErofsVerityImageRepository                string
 	TCPairRepository                          string
+	DNS01CertificatesRepository               string
+	GoCIChecksRepository                      string
+	PBKDF2PasswordsRepository                 string
 	SignedGoBuildRepository                   string
 	DiskeyGOMEMLIMIT                          int
 	DiskeyMemoryMax                           int
@@ -67,7 +70,7 @@ type Settings struct {
 
 // CodeCommitRepositories returns the names of the CodeCommit repositories whose main each build clones.
 func (s Settings) CodeCommitRepositories() []string {
-	return []string{s.Repository, s.WebsiteRepository, s.ConfinedRepository, s.DavidRepository, s.SolomailRepository, s.DiskeyRepository, s.PHCClockSyncRepository, s.ErofsVerityImageRepository, s.TCPairRepository, s.SignedGoBuildRepository}
+	return []string{s.Repository, s.WebsiteRepository, s.ConfinedRepository, s.DavidRepository, s.SolomailRepository, s.DiskeyRepository, s.PHCClockSyncRepository, s.ErofsVerityImageRepository, s.TCPairRepository, s.DNS01CertificatesRepository, s.GoCIChecksRepository, s.PBKDF2PasswordsRepository, s.SignedGoBuildRepository}
 }
 
 // jsonType names the type of the JSON value that starts with c.
@@ -258,6 +261,12 @@ func Load(path string) (Settings, string) {
 			settings.ErofsVerityImageRepository, failure = readText(content, at, key, settings.ErofsVerityImageRepository)
 		case "TCPAIR_REPOSITORY":
 			settings.TCPairRepository, failure = readText(content, at, key, settings.TCPairRepository)
+		case "DNS_01_CERTIFICATES_REPOSITORY":
+			settings.DNS01CertificatesRepository, failure = readText(content, at, key, settings.DNS01CertificatesRepository)
+		case "GO_CI_CHECKS_REPOSITORY":
+			settings.GoCIChecksRepository, failure = readText(content, at, key, settings.GoCIChecksRepository)
+		case "PBKDF2_PASSWORDS_REPOSITORY":
+			settings.PBKDF2PasswordsRepository, failure = readText(content, at, key, settings.PBKDF2PasswordsRepository)
 		case "SIGNED_GO_BUILD_REPOSITORY":
 			settings.SignedGoBuildRepository, failure = readText(content, at, key, settings.SignedGoBuildRepository)
 		case "VM_AMI_NAME":
@@ -345,6 +354,9 @@ func Load(path string) (Settings, string) {
 		textFailure("PHC_CLOCK_SYNC_REPOSITORY", settings.PHCClockSyncRepository),
 		textFailure("EROFS_VERITY_IMAGE_REPOSITORY", settings.ErofsVerityImageRepository),
 		textFailure("TCPAIR_REPOSITORY", settings.TCPairRepository),
+		textFailure("DNS_01_CERTIFICATES_REPOSITORY", settings.DNS01CertificatesRepository),
+		textFailure("GO_CI_CHECKS_REPOSITORY", settings.GoCIChecksRepository),
+		textFailure("PBKDF2_PASSWORDS_REPOSITORY", settings.PBKDF2PasswordsRepository),
 		textFailure("SIGNED_GO_BUILD_REPOSITORY", settings.SignedGoBuildRepository),
 		textFailure("VM_AMI_NAME", settings.VMAMIName),
 		textFailure("REPOSITORY", settings.Repository),
