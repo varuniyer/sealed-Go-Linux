@@ -24,7 +24,7 @@ func (m *fakeMachine) parameters(values map[string]string) {
 func bootParameters() map[string]string {
 	return map[string]string{"domain": "example.org\n", "acme-email": "me@example.org", "website-alias-domains": "a.net, b.net", "mail-alias-domains": "c.net, d.net",
 		"mail-user": "me", "dkim-selector": "sel1", "relay-host": "relay.example.com", "relay-username": "AKIAABCDEFGHIJKLMNOP", "mta-sts-mode": "enforce", "mta-sts-max-age": "604800",
-		"pending-secrets": `{"david-password-hash":"D","mail-password-hash":"M","relay-password":"R","dkim-key":"K\n","desec-token":"T","diskey-admin-password-hash":"G","boot-request":"abc"}`}
+		"pending-secrets": `{"david-password-hash":"D","mail-password-hash":"M","relay-password":"R","dkim-key":"K\n","desec-token":"T","diskey-admin-password-hash":"G","diskey-server-keys":"server-keys S H","boot-request":"abc"}`}
 }
 
 func TestBootConfiguration(t *testing.T) {
@@ -34,8 +34,9 @@ func TestBootConfiguration(t *testing.T) {
 		t.Fatalf("logs %v", m.logs)
 	}
 	for path, want := range map[string]string{
-		"/run/caddy/environment":   "DOMAIN=example.org\nACME_EMAIL=me@example.org\nWEBSITE_ALIAS_DOMAINS=a.net  b.net\nMTA_STS_ALIAS_NAMES=mta-sts.c.net mta-sts.d.net\nOPENPGPKEY_NAME=\n",
-		"/runtime/david-arguments": "-user\nme\n",
+		"/run/caddy/environment":    "DOMAIN=example.org\nACME_EMAIL=me@example.org\nWEBSITE_ALIAS_DOMAINS=a.net  b.net\nMTA_STS_ALIAS_NAMES=mta-sts.c.net mta-sts.d.net\nOPENPGPKEY_NAME=\n",
+		"/runtime/david-arguments":  "-user\nme\n",
+		"/runtime/diskey-arguments": "-jobs-listen\nfd/4\n-server-keys\n/run/diskey/server-keys\n",
 		"/runtime/solomail-arguments": "-hostname\nmail.example.org\n-recipients\nexample.org, c.net, d.net\n-user\nme\n-relay\nrelay.example.com:465\n-relay-user\nAKIAABCDEFGHIJKLMNOP\n" +
 			"-dkim-domain\nexample.org\n-dkim-selector\nsel1\n-mta-sts-mode\nenforce\n-mta-sts-max-age\n604800\n-delivery-socket\n/run/report-deliveries/socket\n-report-addresses\nreports@example.org\n",
 		"/run/solomail/dkim-key.pem": "K\n",
@@ -45,7 +46,7 @@ func TestBootConfiguration(t *testing.T) {
 		}
 	}
 	owners := map[string]int{"/run/david/password-hash": 2003, "/run/solomail/password-hash": 2002, "/run/solomail/relay-password": 2002,
-		"/run/solomail/dkim-key.pem": 2002, "/run/solomail/desec-token": 2002, "/run/diskey/admin-password-hash": 2004}
+		"/run/solomail/dkim-key.pem": 2002, "/run/solomail/desec-token": 2002, "/run/diskey/admin-password-hash": 2004, "/run/diskey/server-keys": 2004}
 	for path, owner := range owners {
 		if got, ok := m.secrets[path]; !ok || got != owner {
 			t.Errorf("%s belongs to %d, %v", path, got, ok)
@@ -70,6 +71,13 @@ func TestBootConfigurationOfALaterBoot(t *testing.T) {
 	}
 	if !strings.HasSuffix(m.files["/run/caddy/environment"], "MTA_STS_ALIAS_NAMES=\nOPENPGPKEY_NAME=\n") || !strings.Contains(m.files["/runtime/solomail-arguments"], "-recipients\nexample.org\n") {
 		t.Errorf("files %v", m.files)
+	}
+	// The store of this VM lacks diskey-server-keys, so diskey listens on the tailnet's socket alone.
+	if content, written := m.files["/runtime/diskey-arguments"]; !written || content != "" {
+		t.Errorf("diskey-arguments holds %q, %v", content, written)
+	}
+	if _, given := m.secrets["/run/diskey/server-keys"]; given {
+		t.Error("diskey got keys that the store lacks")
 	}
 	if owner, ok := m.secrets["/run/boot-configuration/tailscale-auth-key"]; !ok || owner != 0 || len(m.synced) != 0 || m.stdout != "" {
 		t.Errorf("secrets %v, synced %v, stdout %q", m.secrets, m.synced, m.stdout)

@@ -218,9 +218,11 @@ allow tailscaled_t tailscaled_runtime_t:sock_file manage_sock_file_perms;
 confined_connect_passed_socket(tailscaled_t, tailnet_runtime_t)
 
 ########################################
-# diskey serves on a socket that confined passes, keeps its store in /var/lib/diskey, reads its
-# administrator's password hash, and reads its certificate and key, which tailscale-up writes.
+# diskey serves the tailnet on a Unix socket and jobs on a TCP socket, both of which confined passes. It keeps its
+# store in /var/lib/diskey, reads its administrator's password hash and the keys of its port for jobs, and reads its
+# certificate and key, which tailscale-up writes.
 confined_serve_passed_socket(diskey_t, unix_stream_socket)
+confined_serve_passed_socket(diskey_t, tcp_socket)
 confined_manage_tree(diskey_t, diskey_data_t)
 confined_read_tree(diskey_t, diskey_runtime_t)
 

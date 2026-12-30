@@ -144,14 +144,25 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 	if publishesPGPKey {
 		solomailArguments = append(solomailArguments, "-pgp-public-key", "/"+commands.PGPPublicKeyFile)
 	}
+	// A VM whose secret store lacks the keys serves diskey to the tailnet alone. fd/4 is the socket of port 7002.
+	var diskeyArguments []string
+	servesJobs := fileExists(stateDirectory + "/diskey-server-keys")
+	if servesJobs {
+		diskeyArguments = []string{"-jobs-listen", "fd/4", "-server-keys", "/run/diskey/server-keys"}
+	}
 	for _, file := range []struct {
 		name      string
 		arguments []string
 	}{
 		{"david-arguments", []string{"-user", mailUser}},
+		{"diskey-arguments", diskeyArguments},
 		{"solomail-arguments", solomailArguments},
 	} {
-		if !writeFile(runtimeDirectory+"/"+file.name, strings.Join(file.arguments, "\n")+"\n") {
+		content := ""
+		for _, argument := range file.arguments {
+			content += argument + "\n"
+		}
+		if !writeFile(runtimeDirectory+"/"+file.name, content) {
 			logLine("Writing " + file.name + " failed.")
 			return false
 		}
@@ -172,7 +183,8 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 		giveSecret("relay-password", commands.SolomailUser, "/run/solomail/relay-password") &&
 		giveSecret("dkim-key", commands.SolomailUser, "/run/solomail/dkim-key.pem") &&
 		giveSecret("desec-token", commands.SolomailUser, "/run/solomail/desec-token") &&
-		giveSecret("diskey-admin-password-hash", commands.DiskeyUser, "/run/diskey/admin-password-hash")) {
+		giveSecret("diskey-admin-password-hash", commands.DiskeyUser, "/run/diskey/admin-password-hash") &&
+		(!servesJobs || giveSecret("diskey-server-keys", commands.DiskeyUser, "/run/diskey/server-keys"))) {
 		return false
 	}
 	// TailscaleUp needs the key only until the VM has joined, so a boot without one goes on.

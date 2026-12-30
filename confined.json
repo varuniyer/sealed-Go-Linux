@@ -321,6 +321,10 @@
       {
         "port": 2223,
         "open_connections": 32
+      },
+      {
+        "port": 7002,
+        "open_connections": 200
       }
     ],
     "syns_per_second": 100,
@@ -1027,6 +1031,7 @@
         "-reply-semaphore-bytes",
         "${DISKEY_REPLY_SEMAPHORE_BYTES}"
       ],
+      "arguments_file": "/run/boot-configuration/diskey-arguments",
       "environment": [
         "GOMEMLIMIT=${DISKEY_GOMEMLIMIT}"
       ],
@@ -1050,7 +1055,8 @@
       "bind_udp_ports": [],
       "allowed_sockets": [],
       "listen": [
-        "unix:/run/tailnet-backends/diskey"
+        "unix:/run/tailnet-backends/diskey",
+        "tcp:7002"
       ],
       "private_network_namespace": {},
       "read_paths": [
