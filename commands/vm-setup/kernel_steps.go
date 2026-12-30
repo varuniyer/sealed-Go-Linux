@@ -321,14 +321,13 @@ var loadModule = func(path string) bool {
 		return false
 	}
 	defer module.Close()
-	// The flag 4, MODULE_INIT_COMPRESSED_FILE, has the kernel decompress the module. 273 is finit_module
-	// on arm64, the VM's one architecture.
+	// The flag 4, MODULE_INIT_COMPRESSED_FILE, has the kernel decompress the module.
 	flags := uintptr(0)
 	if !strings.HasSuffix(path, ".ko") {
 		flags = 4
 	}
 	options := []byte{0}
-	_, _, errno := syscall.Syscall(273, module.Fd(), uintptr(unsafe.Pointer(&options[0])), flags)
+	_, _, errno := syscall.Syscall(syscall.SYS_FINIT_MODULE, module.Fd(), uintptr(unsafe.Pointer(&options[0])), flags)
 	if errno != 0 && errno != syscall.EEXIST {
 		logLine("Loading " + path + " failed: " + errno.Error())
 		return false
