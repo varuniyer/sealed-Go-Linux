@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"math/big"
 	"os"
 	"path/filepath"
@@ -437,6 +438,28 @@ func TestPublishReleaseRunsSignedGoBuildWithTheTokenInItsEnvironment(t *testing.
 	}
 	if slices.ContainsFunc(m.lines, func(line string) bool { return strings.Contains(line, "secret") }) || os.Getenv("GITHUB_TOKEN") != "" {
 		t.Error("the token outlived the command or reached a command line")
+	}
+}
+
+func TestRecordCommitStatusStatesTheBuildsResult(t *testing.T) {
+	for state, failure := range map[string]error{"success": nil, "failure": fmt.Errorf("%w hash: None", errNoPassedVerdict), "error": errors.New("a stage failed")} {
+		m := installFakeMachine(t)
+		m.answers["ssm get-parameters"], m.answers["rev-parse HEAD"] = "secret", "abc"
+		b := testBuild()
+		b.settings["GITHUB_REPOSITORY"] = "o/r"
+		if err := b.recordCommitStatus(failure); err != nil {
+			t.Fatal(err)
+		}
+		if last := m.lines[len(m.lines)-1]; !strings.HasPrefix(last, "signed-go-build status -github o/r -commit abc -state "+state+" -context build -description ") {
+			t.Errorf("a build that ended with %v ran %q", failure, last)
+		}
+	}
+}
+
+func TestRecordCommitStatusWithoutAToken(t *testing.T) {
+	m := installFakeMachine(t)
+	if err := testBuild().recordCommitStatus(nil); err != nil || slices.ContainsFunc(m.lines, func(line string) bool { return strings.HasPrefix(line, "signed-go-build ") }) {
+		t.Errorf("returned %v after %q", err, m.lines)
 	}
 }
 

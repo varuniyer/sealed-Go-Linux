@@ -57,6 +57,8 @@ func (b *build) terminateOlderBuilds() error {
 	return run(append([]string{"aws", "ec2", "terminate-instances", "--instance-ids"}, strings.Fields(older)...)...)
 }
 
+var errNoPassedVerdict = errors.New("no passed test verdict covers the sources")
+
 // waitForVerdict waits for the run's test instance to record its verdict, and fails unless it passed the checks of
 // the sources that this build holds.
 func (b *build) waitForVerdict() error {
@@ -83,7 +85,7 @@ func (b *build) waitForVerdict() error {
 		}
 	}
 	if keys != prefix+testedHash+"-passed" {
-		return fmt.Errorf("no passed test verdict covers the sources %s: %s", testedHash, keys)
+		return fmt.Errorf("%w %s: %s", errNoPassedVerdict, testedHash, keys)
 	}
 	return nil
 }
@@ -286,6 +288,9 @@ func main() {
 	}
 	if err == nil {
 		err = b.buildAndPublish()
+	}
+	if b != nil {
+		err = errors.Join(err, b.recordCommitStatus(err))
 	}
 	if err != nil {
 		os.Stderr.WriteString("build-image: " + err.Error() + "\n")
