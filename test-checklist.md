@@ -1,6 +1,6 @@
 # Test Checklist
 
-Each item names a claim of AGENTS.md and the run or check that settles it.
+Each item names a claim of AGENTS.md and the run or check that settles it. The last two sections list the deferred findings of the 2026-12-29 audit and the proposals that are undecided.
 
 ## The builds and the stack
 
@@ -110,3 +110,24 @@ Each item names a claim of AGENTS.md and the run or check that settles it.
 - Caddy obtains its certificates over ACME and serves real traffic under its stated `getsockopt`, `setsockopt`, `clone`, and `mmap` rules, and reaches /run/caddy-backends/mta-sts under `caddy_backend_runtime_t`. Its container run used `local_certs` in a network namespace with loopback alone. The first boot must answer `https://mta-sts.<DOMAIN>/.well-known/mta-sts.txt` with SoloMail's policy and, with a PGP public key in the repository, `https://openpgpkey.<DOMAIN>/.well-known/openpgpkey/<DOMAIN>/policy`, and the console must show no `avc: denied` line for `caddy_t` or `solomail_t`.
 - Each of the eleven services starts in its domain with the exec context that confined requests. The compiled policy was queried for dhcp-client's transition alone. The first boot must show each service start and no `launch: selinux_context` line.
 - update's warning about an old `latest` takes the VM's clock, which at the boot's update check comes from the kernel's read of the RTC, before PHC-clock-sync starts. A boot must show a clock near the real time at that check, because the warning comes only from a clock more than 72 hours past the build time.
+
+## Deferred findings
+
+Each item names a finding of the 2026-12-29 audit that waits on a decision or a measurement, and the check that settles it.
+
+- STEP-4: `release-fetcher` holds the instance role, which also reads every VM parameter, `pending-secrets` among them during a boot that delivers them. The operator deferred the fix (2026-12-29) until it is decided how the VM and the release test's VM read their bucket without the role. Once that is decided, the IMDS list must hold boot-configuration alone, and the update test must still install a release.
+- SVC-2: The services' `memory_max` values sum to 5632 MiB before update's 512M, which may exceed an m9g.medium's memory. Lower values wait for the measurement of the first deployment's `memory_max` item, taken under mail, DAV, and Diskey load and through an update, with the instance's memory beside it.
+- SVC-5: Each service's bounds leave out `io_max`, `cpu_max`, and `tasks_max`, so Caddy or SoloMail can saturate /var's volume. An `io_max` for caddy, solomail, report-server, and tcpair needs `CONFIG_BLK_DEV_THROTTLING` in kernel/config-fragment and values from a measurement of each service's writes on a deployed VM.
+- SEL-8: The compiled policy's `dontaudit` rules hide a service's probes of selinuxfs and /etc/selinux. A policy without those rules waits for one boot of it in enforcing mode on a test VM, which must show that the added `avc: denied` lines are few.
+- CFI-1: The kernel's own code is built without BTI, because Linux 7.4 offers `CONFIG_ARM64_BTI_KERNEL` only to a clang below 21. The first build of Linux 7.5 must pass with `CONFIG_ARM64_BTI_KERNEL=y` added to the fragment.
+
+## Proposals
+
+Each item is a change that an agent of the 2026-12-29 fix pass proposed. Each is undecided and stays outside the tree.
+
+- The kernel could be built without `CONFIG_MODULES`, since it holds each driver as built-in code and `nomodule` refuses every load. build-kernel's `make modules` and `modules_install`, build-image's test for a directory under usr/lib/modules, and `vm-setup load-modules` would change with it.
+- confined could drop the `packet:ipv4` kind of `allowed_sockets`, under which a service with `CAP_NET_RAW` binds a packet socket to every protocol. dhcp-client was its one user.
+- confined could add its `personality` rule to every filter that refuses executable mappings. A service that disables `system_call_filter` and omits its list has that refusal without the rule, so `personality(READ_IMPLIES_EXEC)` passes there. Every service of confined.json keeps the filter.
+- confined's `resolve` could walk a listed path by directory descriptor. It reads a link's owner and then the link's target by path, so the owner of a directory could swap a component between the two calls, and its owner rule already refuses every link in such a directory.
+- confined could give a service a way to ask the init for a restart, such as an exit status on which the init stops the machine, and EROFS-verity-image's `update` could end with it. `update` calls `reboot` itself after an install, which leaves /var to a journal recovery and the ESP's FAT dirty flag set. The kernel keeps a flag that it found set at a mount, so by a reading of both sources the ESP stays marked from the first installed release on, and a stop of the init leaves it set.
+- confined's init could read the power button's event device, for a kernel that builds the full button driver. On such a kernel a press reaches the init through that device alone. The reader takes `CONFIG_INPUT_EVDEV`, which kernel/config-fragment turns off, a search of /dev/input for the button, and an open device in PID 1.
