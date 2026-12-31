@@ -1,0 +1,648 @@
+# This file holds the steps, the packet filter, and the services of confined, the init. The build's
+# confined-configuration stage fills each ${NAME} from settings.toml, derives the settings that each generate
+# table names, and writes the result to /etc/confined.json as JSON.
+
+[[steps]]
+[steps.mount]
+source = "selinuxfs"
+target = "/sys/fs/selinux"
+filesystem = "selinuxfs"
+mount_flags = ["nosuid", "noexec"]
+mount_options = ""
+
+[[steps]]
+run_command = ["/usr/libexec/vm-setup", "load-policy"]
+disabled_defaults = ["protected_paths"]
+read_paths = ["/etc/selinux"]
+write_paths = ["/sys/fs/selinux"]
+
+[[steps]]
+execute_again = true
+
+[[steps]]
+run_command = ["/usr/libexec/vm-setup", "relabel", "/dev", "/etc", "/run"]
+capabilities = ["CAP_FOWNER", "CAP_DAC_READ_SEARCH"]
+write_paths = ["/dev", "/etc", "/run"]
+
+[[steps]]
+[steps.mount]
+source = "tmpfs"
+target = "/tmp"
+filesystem = "tmpfs"
+mount_flags = ["nosuid", "nodev", "noexec"]
+mount_options = "mode=1777"
+
+[[steps]]
+[steps.mount]
+source = "tmpfs"
+target = "/run"
+filesystem = "tmpfs"
+mount_flags = ["remount", "nosuid", "nodev", "noexec"]
+mount_options = ""
+
+[[steps]]
+[steps.mount]
+source = "tmpfs"
+target = "/dev/shm"
+filesystem = "tmpfs"
+mount_flags = ["remount", "nosuid", "nodev", "noexec"]
+mount_options = ""
+
+[[steps]]
+[steps.mount]
+source = "overlay"
+target = "/etc"
+filesystem = "overlay"
+mount_flags = ["remount", "nosuid", "nodev", "noexec"]
+mount_options = ""
+
+[[steps]]
+[steps.mount]
+source = "devtmpfs"
+target = "/dev"
+filesystem = "devtmpfs"
+mount_flags = ["remount", "nosuid", "noexec"]
+mount_options = ""
+
+[[steps]]
+run_command = [
+  "/usr/libexec/vm-setup", "set-sysctls", "net.ipv4.conf.all.rp_filter=2", "net.ipv4.icmp_echo_ignore_all=1",
+]
+disabled_defaults = ["protected_paths"]
+write_paths = ["/proc/sys/net/ipv4"]
+
+[[steps]]
+run_command = ["/usr/libexec/vm-setup", "load-modules", "/usr/lib/modules-load.d"]
+read_paths = ["/usr/lib/modules-load.d", "/usr/lib/modules", "/proc/sys/kernel/osrelease"]
+
+[[steps]]
+run_command = ["/usr/libexec/vm-setup", "link-up", "lo"]
+capabilities = ["CAP_NET_ADMIN"]
+allowed_sockets = ["netlink:route"]
+allowed_ioctls = [
+  0x8913, # SIOCGIFFLAGS
+  0x8914, # SIOCSIFFLAGS
+]
+
+[[steps]]
+run_command = ["/usr/libexec/vm-setup", "enable-phc"]
+capabilities = ["CAP_NET_ADMIN"]
+allowed_sockets = ["netlink:generic"]
+read_paths = ["/sys/bus/pci/drivers/ena"]
+timeout_seconds = 30
+
+[[steps]]
+run_command = ["/usr/libexec/link-phc"]
+capabilities = ["CAP_CHOWN"]
+read_paths = ["/sys/class/ptp", "/sys/devices"]
+write_paths = ["/dev"]
+timeout_seconds = 30
+
+[[steps]]
+run_command = ["/usr/libexec/vm-setup", "relabel", "/dev"]
+capabilities = ["CAP_FOWNER", "CAP_DAC_READ_SEARCH"]
+read_paths = ["/etc/selinux"]
+write_paths = ["/dev"]
+
+[[steps]]
+run_command = ["/usr/libexec/erofs-verity-image", "unlock-var"]
+capabilities = ["CAP_SYS_ADMIN", "CAP_SYS_RESOURCE"]
+read_paths = "any"
+write_paths = "any"
+execute_paths = "any"
+connect_unix_paths = "any"
+allowed_ioctls = [
+  0xc138fd03, # DM_DEV_CREATE
+  0xc138fd04, # DM_DEV_REMOVE
+  0xc138fd06, # DM_DEV_SUSPEND
+  0xc138fd09, # DM_TABLE_LOAD
+  0x1269, # BLKPG
+  0x40086610, # EXT4_IOC_RESIZE_FS
+]
+timeout_seconds = 600
+
+[steps.generate]
+main_package_directory = "project-sources/erofs-verity-image"
+settings = ["allowed_system_calls", "allowed_arguments"]
+never_called = ["initialize"]
+
+[[steps]]
+[steps.mount]
+source = "/dev/mapper/var"
+target = "/var"
+filesystem = "ext4"
+mount_flags = ["nosuid", "nodev", "noexec"]
+mount_options = "usrquota,rootcontext=system_u:object_r:var_t:s0"
+
+[[steps]]
+[steps.partition]
+partition_table_name = "esp"
+target = "/run/erofs-verity-image/esp"
+filesystem = "vfat"
+mount_flags = ["nosuid", "nodev", "noexec"]
+mount_options = "umask=077"
+
+[[steps]]
+[steps.mount]
+source = "efivarfs"
+target = "/run/erofs-verity-image/efivars"
+filesystem = "efivarfs"
+mount_flags = ["nosuid", "nodev", "noexec"]
+mount_options = ""
+
+[[steps]]
+run_command = ["/usr/libexec/vm-setup", "var-directories"]
+capabilities = ["CAP_CHOWN", "CAP_FOWNER", "CAP_DAC_READ_SEARCH"]
+read_paths = ["/etc/selinux"]
+write_paths = ["/var", "/run"]
+timeout_seconds = 3600
+
+[packet_filter]
+syns_per_second = 100
+syn_burst = 200
+block_seconds = 600
+tcp_limits = [
+  {port = 443, open_connections = 50},
+  {port = 80, open_connections = 30},
+  {port = 25, open_connections = 20},
+  {port = 2222, open_connections = 8},
+  {port = 2223, open_connections = 32},
+  {port = 7002, open_connections = 200},
+]
+restricted_addresses = [
+  {address = "169.254.169.254", services = ["boot-configuration", "release-fetcher"]},
+]
+
+[[services]]
+name = "dhcp-client"
+selinux_context = "system_u:system_r:dhcp_client_t:s0"
+memory_max = "256M"
+allowed_sockets = ["netlink:route"]
+listen = ["packet:ipv4:udp:68"]
+allowed_ioctls = [
+  0x8913, # SIOCGIFFLAGS
+  0x8914, # SIOCSIFFLAGS
+  0x8922, # SIOCSIFMTU
+]
+command = ["/usr/libexec/confined/dhcp-client", "auto"]
+user_number = 2008
+group_number = 2008
+restart = true
+capabilities = ["CAP_NET_ADMIN"]
+connect_tcp_ports = []
+bind_tcp_ports = []
+connect_udp_ports = []
+bind_udp_ports = []
+write_paths = ["/etc/resolv.conf"]
+
+[services.generate]
+main_package_directory = "project-sources/confined/init/dhcp-client"
+settings = ["allowed_system_calls", "allowed_arguments"]
+
+[[services]]
+name = "network"
+memory_max = "256M"
+wait = true
+command = ["/usr/libexec/wait-for-default-route"]
+user_number = 2009
+group_number = 2009
+capabilities = []
+connect_tcp_ports = []
+bind_tcp_ports = []
+connect_udp_ports = []
+bind_udp_ports = []
+allowed_sockets = []
+read_paths = ["/proc"]
+
+[services.generate]
+main_package_directory = "commands/wait-for-default-route"
+settings = ["allowed_system_calls", "allowed_arguments"]
+
+[[services]]
+name = "release-fetcher"
+selinux_context = "system_u:system_r:release_fetcher_t:s0"
+memory_max = "256M"
+destinations = ["resolvers", "tcp:public:443", "tcp:169.254.169.254:80"]
+command = ["/usr/libexec/erofs-verity-image-serve-releases", "serve-releases"]
+user_number = 2006
+group_number = 2006
+listen = ["unix:/run/release-fetcher/socket"]
+restart = true
+connect_tcp_ports = [53, 80, 443]
+bind_tcp_ports = []
+connect_udp_ports = [53]
+bind_udp_ports = [0]
+allowed_sockets = ["tcp4", "udp4"]
+read_paths = ["/etc"]
+
+[services.generate]
+main_package_directory = "project-sources/erofs-verity-image"
+settings = ["allowed_system_calls", "allowed_arguments"]
+never_called = ["initialize"]
+
+[[services]]
+name = "update"
+selinux_context = "system_u:system_r:image_update_t:s0"
+memory_max = "512M"
+command = [
+  "/usr/libexec/erofs-verity-image-update",
+  "update",
+  "-socket", "/run/release-fetcher/socket",
+  "-exit-zero-on-failure",
+]
+wait = true
+every_seconds = 3600
+capabilities = ["CAP_SYS_BOOT"]
+private_network_namespace = {}
+connect_tcp_ports = []
+bind_tcp_ports = []
+connect_udp_ports = []
+bind_udp_ports = []
+allowed_sockets = ["unix"]
+read_paths = [
+  "/etc/erofs-verity-image", "/proc/cmdline", "/sys/class/block", "/sys/block", "/sys/dev/block", "/sys/devices",
+  "/dev/erofs-verity-image/disk",
+]
+write_paths = [
+  "/dev/erofs-verity-image/root-a", "/dev/erofs-verity-image/root-b", "/run/erofs-verity-image/esp",
+  "/run/erofs-verity-image/efivars",
+]
+connect_unix_paths = ["/run/release-fetcher"]
+
+[services.generate]
+main_package_directory = "project-sources/erofs-verity-image"
+settings = ["allowed_system_calls", "allowed_arguments"]
+never_called = ["initialize"]
+
+[[services]]
+name = "boot-configuration"
+memory_max = "256M"
+destinations = "any"
+wait = true
+command = ["/usr/libexec/boot-configuration"]
+environment = ["STATE_DIRECTORY=/var/lib/boot-configuration", "RUNTIME_DIRECTORY=/run/boot-configuration"]
+capabilities = ["CAP_CHOWN", "CAP_FOWNER"]
+connect_tcp_ports = [53, 80, 443]
+bind_tcp_ports = []
+connect_udp_ports = [53]
+bind_udp_ports = [0]
+allowed_sockets = ["tcp4", "udp4"]
+read_paths = ["/etc"]
+write_paths = [
+  "/var/lib/boot-configuration", "/run/boot-configuration", "/run/caddy", "/run/tailscaled-environment", "/run/david",
+  "/run/solomail", "/run/diskey",
+]
+
+[services.generate]
+main_package_directory = "commands/boot-configuration"
+settings = ["allowed_system_calls", "allowed_arguments"]
+
+[[services]]
+name = "phc-clock-sync"
+selinux_context = "system_u:system_r:phc_clock_sync_t:s0"
+memory_max = "256M"
+allowed_ioctls = [
+  0xc4c03d09, # PTP_SYS_OFFSET_EXTENDED
+]
+capabilities = ["CAP_SYS_TIME"]
+command = ["/usr/libexec/phc-clock-sync"]
+user_number = 2010
+group_number = 2010
+devices = ["/dev/ptp_ena"]
+read_paths = []
+restart = true
+connect_tcp_ports = []
+bind_tcp_ports = []
+private_network_namespace = {}
+connect_udp_ports = []
+bind_udp_ports = []
+allowed_sockets = []
+
+[services.generate]
+main_package_directory = "project-sources/phc-clock-sync"
+settings = ["allowed_system_calls", "allowed_arguments"]
+
+[[services]]
+name = "tailscaled"
+selinux_context = "system_u:system_r:tailscaled_t:s0"
+memory_max = "512M"
+allowed_system_calls = [
+  "accept4", "bind", "brk", "capget", "chdir", "clock_gettime", "clone", "close", "connect", "copy_file_range", "dup",
+  "dup3", "epoll_create1", "epoll_ctl", "epoll_pwait", "eventfd2", "exit", "faccessat", "faccessat2", "fchdir",
+  "fchmod", "fchmodat", "fchmodat2", "fchown", "fchownat", "fcntl", "flock", "fstat", "fsync", "ftruncate", "futex",
+  "getcwd", "getdents64", "getegid", "geteuid", "getgid", "getgroups", "getpeername", "getpid", "getppid",
+  "getrandom", "getresgid", "getresuid", "getrusage", "getsockname", "getsockopt", "gettid", "getuid",
+  "inotify_add_watch", "inotify_init1", "ioctl", "kill", "linkat", "listen", "lseek", "madvise", "mincore", "mkdirat",
+  "mmap", "mprotect", "mremap", "munmap", "nanosleep", "newfstatat", "openat", "openat2", "pipe2", "ppoll", "prctl",
+  "pread64", "prlimit64", "pwrite64", "read", "readlinkat", "recvfrom", "recvmmsg", "recvmsg", "renameat",
+  "restart_syscall", "rt_sigaction", "rt_sigprocmask", "rt_sigreturn", "sched_getaffinity", "sched_yield", "sendfile",
+  "sendmmsg", "sendmsg", "sendto", "setitimer", "setsockopt", "shutdown", "sigaltstack", "socket", "splice", "statfs",
+  "statx", "symlinkat", "tgkill", "timer_create", "timer_delete", "timer_settime", "truncate", "uname", "unlinkat",
+  "utimensat", "writev",
+]
+allowed_ioctls = [
+  0x5401, # TCGETS
+  0x8933, # SIOCGIFINDEX
+  0x8946, # SIOCETHTOOL
+]
+destinations = ["resolvers", "tcp:public:443", "udp:public:*"]
+connect_udp_ports = "any"
+bind_tcp_ports = [0]
+allowed_sockets = ["unix", "netlink:route", "tcp4", "udp4"]
+environment = ["TS_NO_LOGS_NO_SUPPORT=true", "TS_DEBUG_ENV_FILE=/run/tailscaled-environment/environment"]
+restart = true
+command = [
+  "/usr/bin/tailscaled",
+  "--statedir=/var/lib/tailscale",
+  "--socket=/run/tailscale/tailscaled.sock",
+  "--port=41641",
+  "--tun=userspace-networking",
+]
+user_number = 2005
+group_number = 2005
+disk_max = "256M"
+owned_directories = ["/var/lib/tailscale"]
+connect_tcp_ports = [53, 443]
+bind_udp_ports = [0, 41641]
+read_paths = ["/etc", "/proc", "/sys", "/run/tailscaled-environment"]
+write_paths = ["/var/lib/tailscale", "/run/tailscale"]
+connect_unix_paths = ["/run/tailnet-backends"]
+
+[services.allowed_arguments]
+clone = [{flags = [0x50f00]}] # a thread
+# 1031 is F_SETPIPE_SZ.
+fcntl = [{cmd = ["F_GETFD", "F_SETFD", "F_GETFL", "F_SETFL", "F_DUPFD_CLOEXEC", 1031]}]
+madvise = [{advice = ["MADV_DONTNEED", "MADV_FREE", "MADV_HUGEPAGE", "MADV_NOHUGEPAGE", "MADV_COLLAPSE"]}]
+mmap = [{prot = ["PROT_READ", "PROT_WRITE"]}]
+mprotect = [{prot = ["PROT_NONE"]}]
+prctl = [{option = ["PR_SET_VMA"]}]
+
+[[services]]
+name = "tailscale-up"
+memory_max = "256M"
+allowed_system_calls = [
+  "bind", "brk", "capget", "chdir", "clock_gettime", "clone", "close", "connect", "copy_file_range", "dup", "dup3",
+  "epoll_create1", "epoll_ctl", "epoll_pwait", "eventfd2", "exit", "faccessat", "faccessat2", "fchdir", "fchmod",
+  "fchmodat", "fchmodat2", "fchown", "fchownat", "fcntl", "fstat", "fsync", "ftruncate", "futex", "getcwd",
+  "getdents64", "getegid", "geteuid", "getgid", "getgroups", "getpeername", "getpid", "getppid", "getrandom",
+  "getrusage", "getsid", "getsockname", "getsockopt", "gettid", "getuid", "ioctl", "kill", "lseek", "madvise",
+  "mincore", "mkdirat", "mmap", "mprotect", "mremap", "munmap", "nanosleep", "newfstatat", "openat", "pidfd_open",
+  "pidfd_send_signal", "pipe2", "prctl", "pread64", "prlimit64", "pwrite64", "read", "readlinkat", "recvfrom",
+  "recvmmsg", "recvmsg", "renameat", "rt_sigaction", "rt_sigprocmask", "rt_sigreturn", "sched_getaffinity",
+  "sched_yield", "sendfile", "sendmmsg", "sendmsg", "sendto", "setitimer", "setsockopt", "shutdown", "sigaltstack",
+  "socket", "splice", "symlinkat", "tgkill", "timer_create", "timer_delete", "timer_settime", "uname", "unlinkat",
+  "wait4", "waitid", "writev",
+]
+command = ["/usr/libexec/tailscale-up"]
+every_seconds = 86400
+capabilities = ["CAP_CHOWN"]
+read_paths = ["/dev/null", "/run/boot-configuration"]
+write_paths = ["/run/diskey-certificate"]
+execute_paths = ["/usr/bin/tailscale"]
+connect_unix_paths = ["/run/tailscale"]
+connect_tcp_ports = []
+bind_tcp_ports = []
+connect_udp_ports = []
+bind_udp_ports = []
+allowed_sockets = ["unix"]
+
+[services.allowed_arguments]
+clone = [{flags = [
+  0x50f00, # a thread
+  0x4111, # os/exec without a pidfd
+  0x5111, # os/exec with a pidfd
+  0x5100, # Go's check that CLONE_PIDFD works
+]}]
+# 1031 is F_SETPIPE_SZ.
+fcntl = [{cmd = ["F_GETFD", "F_SETFD", "F_GETFL", "F_SETFL", "F_DUPFD_CLOEXEC", 1031]}]
+madvise = [{advice = ["MADV_DONTNEED", "MADV_FREE", "MADV_HUGEPAGE", "MADV_NOHUGEPAGE", "MADV_COLLAPSE"]}]
+mmap = [{prot = ["PROT_READ", "PROT_WRITE"]}]
+mprotect = [{prot = ["PROT_NONE"]}]
+prctl = [{option = ["PR_SET_PDEATHSIG", "PR_SET_VMA"]}]
+
+[[services]]
+name = "diskey"
+selinux_context = "system_u:system_r:diskey_t:s0"
+memory_max = "${DISKEY_MEMORY_MAX}"
+command = [
+  "/usr/libexec/diskey",
+  "-data-directory", "/var/lib/diskey",
+  "-admin-password-hash", "/run/diskey/admin-password-hash",
+  "-backup-password-hash", "/run/diskey/admin-password-hash",
+  "-listen", "fd/3",
+  "-certificate", "/run/diskey-certificate/certificate.pem",
+  "-key", "/run/diskey-certificate/key.pem",
+  "-request-semaphore-bytes", "${DISKEY_REQUEST_SEMAPHORE_BYTES}",
+  "-reply-semaphore-bytes", "${DISKEY_REPLY_SEMAPHORE_BYTES}",
+]
+arguments_file = "/run/boot-configuration/diskey-arguments"
+environment = ["GOMEMLIMIT=${DISKEY_GOMEMLIMIT}"]
+user_number = 2004
+group_number = 2004
+disk_max = "100G"
+owned_directories = ["/var/lib/diskey"]
+connect_tcp_ports = []
+bind_tcp_ports = []
+restart = true
+connect_udp_ports = []
+bind_udp_ports = []
+allowed_sockets = []
+listen = ["unix:/run/tailnet-backends/diskey", "tcp:7002"]
+private_network_namespace = {}
+read_paths = ["/run/diskey", "/run/diskey-certificate"]
+write_paths = ["/var/lib/diskey"]
+
+[services.generate]
+main_package_directory = "project-sources/diskey"
+settings = ["allowed_system_calls", "allowed_arguments"]
+
+[[services]]
+name = "david"
+selinux_context = "system_u:system_r:david_t:s0"
+memory_max = "512M"
+command = [
+  "/usr/libexec/david",
+  "-data-directory", "/var/lib/david",
+  "-password-hash", "/run/david/password-hash",
+  "-listen", "fd/3",
+]
+user_number = 2003
+group_number = 2003
+disk_max = "8G"
+owned_directories = ["/var/lib/david"]
+connect_tcp_ports = []
+bind_tcp_ports = []
+restart = true
+arguments_file = "/run/boot-configuration/david-arguments"
+connect_udp_ports = []
+bind_udp_ports = []
+allowed_sockets = []
+listen = ["unix:/run/tailnet-backends/david"]
+private_network_namespace = {}
+read_paths = ["/run/david"]
+write_paths = ["/var/lib/david"]
+
+[services.generate]
+main_package_directory = "project-sources/david"
+settings = ["allowed_system_calls", "allowed_arguments"]
+
+[[services]]
+name = "report-server"
+selinux_context = "system_u:system_r:report_server_t:s0"
+memory_max = "512M"
+command = [
+  "/usr/libexec/report-server",
+  "-data-directory", "/var/lib/report-server",
+  "-delivery-listen", "fd/3",
+  "-page-listen", "fd/4",
+]
+user_number = 2007
+group_number = 2007
+disk_max = "1G"
+owned_directories = ["/var/lib/report-server"]
+connect_tcp_ports = []
+bind_tcp_ports = []
+restart = true
+connect_udp_ports = []
+bind_udp_ports = []
+allowed_sockets = []
+listen = ["unix:/run/report-deliveries/socket", "unix:/run/tailnet-backends/reports"]
+private_network_namespace = {}
+write_paths = ["/var/lib/report-server"]
+
+[services.generate]
+main_package_directory = "project-sources/solomail/report-server"
+settings = ["allowed_system_calls", "allowed_arguments"]
+
+[services.allowed_arguments]
+getsockopt = [
+  {level = ["SOL_SOCKET"], optname = ["SO_TYPE", "SO_ERROR", "SO_PROTOCOL"]},
+  # 284 is SOL_MPTCP, and 1 is MPTCP_INFO.
+  {level = [284], optname = [1]},
+]
+setsockopt = [
+  {level = ["SOL_SOCKET"], optname = ["SO_REUSEADDR", "SO_BROADCAST", "SO_SNDBUF", "SO_RCVBUF", "SO_KEEPALIVE", "SO_LINGER"]},
+  {level = ["IPPROTO_TCP"], optname = ["TCP_NODELAY", "TCP_KEEPIDLE", "TCP_KEEPINTVL", "TCP_KEEPCNT"]},
+  {level = ["IPPROTO_IPV6"], optname = ["IPV6_V6ONLY"]},
+]
+
+[[services]]
+name = "solomail"
+selinux_context = "system_u:system_r:solomail_t:s0"
+memory_max = "${SOLOMAIL_MEMORY_MAX}"
+destinations = ["resolvers", "udp:public:53", "tcp:public:53", "tcp:public:443", "tcp:public:465"]
+command = [
+  "/usr/libexec/solomail",
+  "-data-directory", "/var/lib/solomail",
+  "-password-hash", "/run/solomail/password-hash",
+  "-listen", "fd/5",
+  "-submission-listen", "fd/3",
+  "-imap-listen", "fd/4",
+  "-relay-password", "/run/solomail/relay-password",
+  "-dkim-key", "/run/solomail/dkim-key.pem",
+  "-desec-token", "/run/solomail/desec-token",
+  "-mta-sts-listen", "fd/6",
+  "-tls-ended-by-proxy",
+  "-large-message-count", "${SOLOMAIL_LARGE_MESSAGE_COUNT}",
+]
+environment = ["GOMEMLIMIT=${SOLOMAIL_GOMEMLIMIT}"]
+user_number = 2002
+group_number = 2002
+disk_max = "20G"
+owned_directories = ["/var/lib/solomail"]
+connect_tcp_ports = [53, 443, 465]
+bind_tcp_ports = []
+restart = true
+arguments_file = "/run/boot-configuration/solomail-arguments"
+connect_udp_ports = [53]
+bind_udp_ports = [0]
+allowed_sockets = ["tcp4", "udp4", "unix"]
+listen = [
+  "unix:/run/tailnet-backends/submission", "unix:/run/tailnet-backends/imap", "tcp:25",
+  "unix:/run/caddy-backends/mta-sts",
+]
+read_paths = ["/etc", "/run/solomail"]
+connect_unix_paths = ["/run/report-deliveries"]
+write_paths = ["/var/lib/solomail"]
+
+[services.generate]
+main_package_directory = "project-sources/solomail"
+settings = ["allowed_system_calls", "allowed_arguments"]
+
+[[services]]
+name = "caddy"
+selinux_context = "system_u:system_r:caddy_t:s0"
+memory_max = "512M"
+destinations = ["resolvers", "tcp:public:443"]
+user_number = 2001
+group_number = 2001
+disk_max = "1G"
+owned_directories = ["/var/lib/caddy"]
+listen = ["tcp:80", "tcp:443"]
+environment = ["XDG_DATA_HOME=/var/lib"]
+restart = true
+command = ["/usr/libexec/caddy", "run", "--envfile", "/run/caddy/environment", "--config", "/etc/caddy/Caddyfile"]
+connect_tcp_ports = [53, 443]
+bind_tcp_ports = []
+read_paths = ["/etc", "/usr/share", "/run/caddy"]
+connect_unix_paths = ["/run/caddy-backends"]
+write_paths = ["/var/lib/caddy"]
+connect_udp_ports = [53]
+bind_udp_ports = [0]
+allowed_sockets = ["tcp4", "udp4", "unix"]
+
+[services.generate]
+system_call_list_file = "caddy-binary/caddy-system-calls.list"
+settings = ["allowed_system_calls", "allowed_arguments"]
+
+[services.allowed_arguments]
+clone = [{flags = [0x50f00]}] # a thread
+getsockopt = [
+  # 20 is SO_RCVTIMEO and 21 is SO_SNDTIMEO.
+  {level = ["SOL_SOCKET"], optname = ["SO_TYPE", "SO_ERROR", "SO_SNDBUF", "SO_RCVBUF", "SO_LINGER", 20, 21, "SO_PROTOCOL"]},
+  # 11 is TCP_INFO.
+  {level = ["IPPROTO_TCP"], optname = [11]},
+  # 103 is UDP_SEGMENT.
+  {level = ["IPPROTO_UDP"], optname = [103]},
+  # 284 is SOL_MPTCP, and 1 is MPTCP_INFO.
+  {level = [284], optname = [1]},
+]
+mmap = [{prot = ["PROT_READ", "PROT_WRITE"]}]
+setsockopt = [
+  # 8 is IP_PKTINFO, 10 is IP_MTU_DISCOVER, and 13 is IP_RECVTOS.
+  {level = ["IPPROTO_IP"], optname = [8, 10, 13]},
+  # 32 is SO_SNDBUFFORCE and 33 is SO_RCVBUFFORCE.
+  {level = ["SOL_SOCKET"], optname = ["SO_REUSEADDR", "SO_BROADCAST", "SO_SNDBUF", "SO_RCVBUF", "SO_KEEPALIVE", "SO_LINGER", "SO_REUSEPORT", 32, 33]},
+  {level = ["IPPROTO_TCP"], optname = ["TCP_NODELAY", "TCP_KEEPIDLE", "TCP_KEEPINTVL", "TCP_KEEPCNT", "TCP_USER_TIMEOUT"]},
+  # 23 is IPV6_MTU_DISCOVER, 49 is IPV6_RECVPKTINFO, and 66 is IPV6_RECVTCLASS.
+  {level = ["IPPROTO_IPV6"], optname = [23, "IPV6_V6ONLY", 49, 66]},
+]
+
+[[services]]
+name = "tcpair"
+selinux_context = "system_u:system_r:tcpair_t:s0"
+memory_max = "256M"
+command = [
+  "/usr/libexec/tcpair",
+  "-key-directory", "/var/lib/tcpair",
+  "-agent-public-key-sha256", "${TCPAIR_AGENT_PUBLIC_KEY_SHA256}",
+  "-client-listen", "fd/3",
+  "-agent-listen", "fd/4",
+]
+user_number = 2011
+group_number = 2011
+disk_max = "1M"
+owned_directories = ["/var/lib/tcpair"]
+connect_tcp_ports = []
+bind_tcp_ports = []
+restart = true
+connect_udp_ports = []
+bind_udp_ports = []
+allowed_sockets = []
+listen = ["tcp:2222", "tcp:2223"]
+private_network_namespace = {}
+write_paths = ["/var/lib/tcpair"]
+
+[services.generate]
+main_package_directory = "project-sources/tcpair"
+settings = ["allowed_system_calls", "allowed_arguments"]
