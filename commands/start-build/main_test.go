@@ -40,6 +40,11 @@ func TestStartLinksEachCloneWhereGoModNamesItBeforeItCompilesBuildImage(t *testi
 		case command.Args[0] == "git":
 			clone := command.Args[len(command.Args)-1]
 			clones[filepath.Base(clone)] = clone
+			directory := filepath.Join("..", "project-sources", filepath.Base(clone))
+			if err := os.MkdirAll(directory, 0o755); err != nil {
+				return err
+			}
+			return os.WriteFile(filepath.Join(directory, "go.mod"), []byte("module m\n\nrequire example.com/TOML-to-JSON v1.0.0\n"), 0o644)
 		case slices.Contains(command.Args, "./build-image"):
 			for clone, replacement := range replacements {
 				linkedAtCompile[clone], _ = os.Readlink(filepath.Join(commandsDirectory, replacement))
@@ -49,6 +54,10 @@ func TestStartLinksEachCloneWhereGoModNamesItBeforeItCompilesBuildImage(t *testi
 	}
 	if err := start([]string{"r", "project-sources/erofs-verity-image=project", "project-sources/TOML-to-JSON=library"}); err != nil {
 		t.Fatal(err)
+	}
+	project, err := os.ReadFile("project-sources/erofs-verity-image/go.mod")
+	if err != nil || !strings.HasSuffix(string(project), "\nreplace example.com/TOML-to-JSON => ../TOML-to-JSON\n") {
+		t.Errorf("The project's go.mod holds %q with the error %v.", project, err)
 	}
 	// The clones stand under /root, where the repository's clone stands too.
 	for clone, replacement := range replacements {

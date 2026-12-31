@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"commands/execute"
@@ -42,6 +43,33 @@ func Clone(region string, repositories []string) error {
 		clone.Env = append(os.Environ(), "GIT_CONFIG_COUNT=1", "GIT_CONFIG_KEY_0=http.extraHeader", "GIT_CONFIG_VALUE_0=Authorization: Basic "+
 			base64.StdEncoding.EncodeToString([]byte(fields["username"]+":"+fields["password"])))
 		if err := execute.Run(clone); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ReplaceModules keeps the compile of each clone in the directory on the CodeCommit sources of the modules cloned there.
+// A go.mod that go install accepts names such a module at a commit of its GitHub repository.
+func ReplaceModules(directory string) error {
+	files, err := filepath.Glob(directory + "/*/go.mod")
+	if err != nil {
+		return err
+	}
+	requirement := regexp.MustCompile(`(?m)^(?:require)?[ \t]+(\S+/([^/\s]+)) v\S+`)
+	for _, file := range files {
+		content, err := os.ReadFile(file)
+		if err != nil {
+			return err
+		}
+		text := string(content)
+		for _, required := range requirement.FindAllStringSubmatch(text, -1) {
+			module, name := required[1], required[2]
+			if _, err := os.Stat(filepath.Join(directory, name, "go.mod")); err == nil && !strings.Contains(text, module+" =>") {
+				text += "\nreplace " + module + " => ../" + name + "\n"
+			}
+		}
+		if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
 			return err
 		}
 	}

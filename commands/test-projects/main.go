@@ -118,6 +118,9 @@ func test(ctx context.Context, arguments []string) (failure error) {
 	if err != nil {
 		return err
 	}
+	if err := codecommit.ReplaceModules(projectSources); err != nil {
+		return err
+	}
 	var commits []string
 	for _, clone := range sources.Clones(clones) {
 		commit, err := execute.Output(exec.Command("git", "-C", clone, "rev-parse", "HEAD"))

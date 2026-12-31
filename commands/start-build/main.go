@@ -24,6 +24,9 @@ func start(arguments []string) error {
 	if err := os.Chdir(".."); err != nil {
 		return err
 	}
+	if err := codecommit.ReplaceModules("project-sources"); err != nil {
+		return err
+	}
 	// commands/go.mod names both checkouts beside the repository's, and build-image imports their packages.
 	for clone, checkout := range map[string]string{"erofs-verity-image": "EROFS-verity-image", "TOML-to-JSON": "TOML-to-JSON"} {
 		if err := os.Symlink("project-sources/"+clone, "../"+checkout); err != nil {
