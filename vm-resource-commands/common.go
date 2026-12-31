@@ -9,10 +9,10 @@ import (
 	"vm-resources/settings"
 )
 
-// loadSettingsAndAWS reads settings.json from the repository root, where every command runs, and
+// loadSettingsAndAWS reads settings.toml from the repository root, where every command runs, and
 // loads the AWS configuration.
 func loadSettingsAndAWS() (settings.Settings, string) {
-	deploymentSettings, failure := settings.Load("settings.json")
+	deploymentSettings, failure := settings.Load("settings.toml")
 	if failure != "" {
 		return deploymentSettings, failure
 	}

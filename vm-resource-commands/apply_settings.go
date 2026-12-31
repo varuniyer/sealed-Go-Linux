@@ -13,7 +13,7 @@ import (
 	"vm-resources/stack"
 )
 
-// applySettings makes the running deployment match settings.json, infrastructure.yaml, and the key
+// applySettings makes the running deployment match settings.toml, infrastructure.yaml, and the key
 // policy, and reboots the VM when it wrote a parameter the VM reads at boot.
 // It refuses a setting that only a new VM can take, and a missing key whose public half a VM holds.
 func (env environment) applySettings() string {
@@ -73,7 +73,7 @@ func (env environment) applySettings() string {
 		changedSettings = append(changedSettings, "VM_AMI_NAME (no VM AMI carries it)")
 	}
 	if len(changedSettings) > 0 {
-		return "settings.json changes " + strings.Join(changedSettings, ", ") +
+		return "settings.toml changes " + strings.Join(changedSettings, ", ") +
 			", which only a new VM takes. Restore the deployed value, or run ./vm-resources deprovision and then provision (see README)"
 	}
 	accountID, failure := machine.AccountID()

@@ -108,8 +108,9 @@ var commandsCompile = declare(&stage{name: "commands-compile", steps: func(r *st
 	// The build context holds the project's clone at project-sources/erofs-verity-image.
 	r.copy("/EROFS-verity-image/", "project-sources/erofs-verity-image/")
 	r.copySignedGoBuildPackages("/signed-go-build/", "gpgv", "sigv4")
-	// The tests of commands/ read confined.json and selinux/confined.fc beside the module, as in the checkout.
-	r.copy("/", "confined.json")
+	r.copy("/TOML-to-JSON/", "project-sources/TOML-to-JSON/")
+	// The tests of commands/ read confined.toml and selinux/confined.fc beside the module, as in the checkout.
+	r.copy("/", "confined.toml")
 	r.copy("/selinux/", "selinux/confined.fc")
 	r.changeDirectory("/commands")
 	r.setEnvironment(goEnvironment...)
@@ -197,7 +198,8 @@ var vmResourcesCompile = declare(&stage{name: "vm-resources-compile", steps: fun
 	r.giveTo(user)
 	r.copy("/opt/app-root/src/vm-resource-commands/", "vm-resource-commands/")
 	r.copy("/opt/app-root/src/commands/", "commands/")
-	r.copy("/opt/app-root/src/", "settings.json", "infrastructure.yaml")
+	r.copy("/opt/app-root/TOML-to-JSON/", "project-sources/TOML-to-JSON/")
+	r.copy("/opt/app-root/src/", "settings.toml", "infrastructure.yaml")
 	r.changeDirectory("/opt/app-root/src/vm-resource-commands")
 	r.setEnvironment("GOPATH=/tmp/go", cgoDisabled, "HOME=/tmp")
 	r.run("go", "mod", "download")
@@ -238,7 +240,7 @@ var confinedConfiguration = declare(&stage{name: "confined-configuration", steps
 	r.copy("/sources/commands/", "commands/")
 	r.copySignedGoBuildPackages("/signed-go-build/", "sigv4")
 	r.copy("/sources/caddy-binary/", "caddy-binary/caddy-system-calls.list")
-	r.copy("/sources/", "confined.json", "settings.json")
+	r.copy("/sources/", "confined.toml", "settings.toml")
 	r.copyFrom(commandsCompile, "/usr/local/bin/", "/usr/local/bin/generate-confined-configuration")
 	r.run("generate-confined-configuration")
 }})

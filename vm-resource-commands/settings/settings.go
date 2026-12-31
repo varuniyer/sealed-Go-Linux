@@ -1,8 +1,9 @@
-// Package settings reads settings.json, which holds every deployment setting and every name the
+// Package settings reads settings.toml, which holds every deployment setting and every name the
 // scripts and the stack share.
 package settings
 
 import (
+	tomltojson "TOML-to-JSON"
 	"commands"
 	"slices"
 	"strconv"
@@ -10,7 +11,7 @@ import (
 	"vm-resources/machine"
 )
 
-// Settings takes settings.json's keys, which the build reads too.
+// Settings takes settings.toml's keys, which the build reads too.
 type Settings struct {
 	Region                                    string
 	VMInstanceType                            string
@@ -88,55 +89,41 @@ func jsonType(c byte) string {
 	if c == 't' || c == 'f' {
 		return "bool"
 	}
-	if c == 'n' {
-		return "null"
-	}
 	return "number"
 }
 
-// readText returns the string at s[i] for key. A null leaves the setting at previous.
-func readText(s string, i int, key string, previous string) (string, string) {
-	if s[i] == 'n' {
-		return previous, ""
-	}
+// readText returns the string at s[i] for key.
+func readText(s string, i int, key string) (string, string) {
 	text, ok := commands.StringAt(s, i)
 	if !ok {
-		return previous, key + " takes a string, and its value has the JSON type " + jsonType(s[i])
+		return "", key + " takes a string, and its value has the JSON type " + jsonType(s[i])
 	}
 	return text, ""
 }
 
-// readInteger returns the integer that the number at s[i] writes for key. A null leaves the
-// setting at previous.
-func readInteger(s string, i int, key string, previous int) (int, string) {
-	if s[i] == 'n' {
-		return previous, ""
-	}
+// readInteger returns the integer that the number at s[i] writes for key.
+func readInteger(s string, i int, key string) (int, string) {
 	if jsonType(s[i]) != "number" {
-		return previous, key + " takes a number, and its value has the JSON type " + jsonType(s[i])
+		return 0, key + " takes a number, and its value has the JSON type " + jsonType(s[i])
 	}
 	number, _ := commands.ReadScalar(s, i)
 	value, ok := commands.ParseInteger(number.Text)
 	if !ok {
-		return previous, key + " is no integer from 0 to 999999999999999999"
+		return 0, key + " is no integer from 0 to 999999999999999999"
 	}
 	return value, ""
 }
 
 // readList returns the strings of the array at s[i] for key and whether the setting holds a list.
-// A null removes the list, and a null item reads as an empty string.
 func readList(s string, i int, key string) ([]string, bool, string) {
 	var items []string
-	if s[i] == 'n' {
-		return items, false, ""
-	}
 	starts, ok := commands.ItemStarts(s, i)
 	if !ok {
 		return items, false, key + " takes an array, and its value has the JSON type " + jsonType(s[i])
 	}
 	items = []string{}
 	for _, start := range starts {
-		item, failure := readText(s, start, key+"'s item", "")
+		item, failure := readText(s, start, key+"'s item")
 		if failure != "" {
 			return items, false, failure
 		}
@@ -186,15 +173,13 @@ func Load(path string) (Settings, string) {
 	if !ok {
 		return settings, path + " cannot be read"
 	}
-	start, ok := commands.DocumentStart(content)
-	if !ok {
-		return settings, path + ": the text is no JSON value, or content follows the settings object"
+	converted, err := tomltojson.Convert([]byte(content))
+	if err != nil {
+		return settings, path + ": " + err.Error()
 	}
-	// A null in place of the object, as in place of a setting, sets nothing.
-	entries, ok := commands.ObjectEntries(content, start)
-	if !ok {
-		return settings, path + ": the settings take an object, and the file holds the JSON type " + jsonType(content[start])
-	}
+	// The converted text is one JSON object from its first byte to its last.
+	content = string(converted)
+	entries, _ := commands.ObjectEntries(content, 0)
 	hasWebsiteAliasDomains := false
 	hasMailAliasDomains := false
 	for _, entry := range entries {
@@ -203,121 +188,121 @@ func Load(path string) (Settings, string) {
 		failure := ""
 		switch key {
 		case "REGION":
-			settings.Region, failure = readText(content, at, key, settings.Region)
+			settings.Region, failure = readText(content, at, key)
 		case "VM_INSTANCE_TYPE":
-			settings.VMInstanceType, failure = readText(content, at, key, settings.VMInstanceType)
+			settings.VMInstanceType, failure = readText(content, at, key)
 		case "VM_BOOT_VOLUME_SIZE":
-			settings.VMBootVolumeSize, failure = readInteger(content, at, key, settings.VMBootVolumeSize)
+			settings.VMBootVolumeSize, failure = readInteger(content, at, key)
 		case "PUBLISHER_INSTANCE_TYPE":
-			settings.PublisherInstanceType, failure = readText(content, at, key, settings.PublisherInstanceType)
+			settings.PublisherInstanceType, failure = readText(content, at, key)
 		case "BUILD_INSTANCE_TYPE":
-			settings.BuildInstanceType, failure = readText(content, at, key, settings.BuildInstanceType)
+			settings.BuildInstanceType, failure = readText(content, at, key)
 		case "TEST_INSTANCE_TYPE":
-			settings.TestInstanceType, failure = readText(content, at, key, settings.TestInstanceType)
+			settings.TestInstanceType, failure = readText(content, at, key)
 		case "BUILD_FEDORA_RELEASE":
-			settings.BuildFedoraRelease, failure = readInteger(content, at, key, settings.BuildFedoraRelease)
+			settings.BuildFedoraRelease, failure = readInteger(content, at, key)
 		case "DOMAIN":
-			settings.Domain, failure = readText(content, at, key, settings.Domain)
+			settings.Domain, failure = readText(content, at, key)
 		case "ACME_EMAIL":
-			settings.ACMEEmail, failure = readText(content, at, key, settings.ACMEEmail)
+			settings.ACMEEmail, failure = readText(content, at, key)
 		case "WEBSITE_ALIAS_DOMAINS":
 			settings.WebsiteAliasDomains, hasWebsiteAliasDomains, failure = readList(content, at, key)
 		case "MAIL_USER":
-			settings.MailUser, failure = readText(content, at, key, settings.MailUser)
+			settings.MailUser, failure = readText(content, at, key)
 		case "MAIL_ALIAS_DOMAINS":
 			settings.MailAliasDomains, hasMailAliasDomains, failure = readList(content, at, key)
 		case "MTA_STS_MODE":
-			settings.MTASTSMode, failure = readText(content, at, key, settings.MTASTSMode)
+			settings.MTASTSMode, failure = readText(content, at, key)
 		case "DISKEY_GOMEMLIMIT":
-			settings.DiskeyGOMEMLIMIT, failure = readInteger(content, at, key, settings.DiskeyGOMEMLIMIT)
+			settings.DiskeyGOMEMLIMIT, failure = readInteger(content, at, key)
 		case "DISKEY_MEMORY_MAX":
-			settings.DiskeyMemoryMax, failure = readInteger(content, at, key, settings.DiskeyMemoryMax)
+			settings.DiskeyMemoryMax, failure = readInteger(content, at, key)
 		case "DISKEY_REQUEST_SEMAPHORE_BYTES":
-			settings.DiskeyRequestSemaphoreBytes, failure = readInteger(content, at, key, settings.DiskeyRequestSemaphoreBytes)
+			settings.DiskeyRequestSemaphoreBytes, failure = readInteger(content, at, key)
 		case "DISKEY_REPLY_SEMAPHORE_BYTES":
-			settings.DiskeyReplySemaphoreBytes, failure = readInteger(content, at, key, settings.DiskeyReplySemaphoreBytes)
+			settings.DiskeyReplySemaphoreBytes, failure = readInteger(content, at, key)
 		case "SOLOMAIL_GOMEMLIMIT":
-			settings.SolomailGOMEMLIMIT, failure = readInteger(content, at, key, settings.SolomailGOMEMLIMIT)
+			settings.SolomailGOMEMLIMIT, failure = readInteger(content, at, key)
 		case "SOLOMAIL_MEMORY_MAX":
-			settings.SolomailMemoryMax, failure = readInteger(content, at, key, settings.SolomailMemoryMax)
+			settings.SolomailMemoryMax, failure = readInteger(content, at, key)
 		case "SOLOMAIL_LARGE_MESSAGE_COUNT":
-			settings.SolomailLargeMessageCount, failure = readInteger(content, at, key, settings.SolomailLargeMessageCount)
+			settings.SolomailLargeMessageCount, failure = readInteger(content, at, key)
 		case "TCPAIR_AGENT_PUBLIC_KEY_SHA256":
-			settings.TCPairAgentPublicKeySHA256, failure = readText(content, at, key, settings.TCPairAgentPublicKeySHA256)
+			settings.TCPairAgentPublicKeySHA256, failure = readText(content, at, key)
 		case "MTA_STS_MAX_AGE":
-			settings.MTASTSMaxAge, failure = readInteger(content, at, key, settings.MTASTSMaxAge)
+			settings.MTASTSMaxAge, failure = readInteger(content, at, key)
 		case "WEBSITE_REPOSITORY":
-			settings.WebsiteRepository, failure = readText(content, at, key, settings.WebsiteRepository)
+			settings.WebsiteRepository, failure = readText(content, at, key)
 		case "CONFINED_REPOSITORY":
-			settings.ConfinedRepository, failure = readText(content, at, key, settings.ConfinedRepository)
+			settings.ConfinedRepository, failure = readText(content, at, key)
 		case "DAVID_REPOSITORY":
-			settings.DavidRepository, failure = readText(content, at, key, settings.DavidRepository)
+			settings.DavidRepository, failure = readText(content, at, key)
 		case "SOLOMAIL_REPOSITORY":
-			settings.SolomailRepository, failure = readText(content, at, key, settings.SolomailRepository)
+			settings.SolomailRepository, failure = readText(content, at, key)
 		case "DISKEY_REPOSITORY":
-			settings.DiskeyRepository, failure = readText(content, at, key, settings.DiskeyRepository)
+			settings.DiskeyRepository, failure = readText(content, at, key)
 		case "PHC_CLOCK_SYNC_REPOSITORY":
-			settings.PHCClockSyncRepository, failure = readText(content, at, key, settings.PHCClockSyncRepository)
+			settings.PHCClockSyncRepository, failure = readText(content, at, key)
 		case "EROFS_VERITY_IMAGE_REPOSITORY":
-			settings.ErofsVerityImageRepository, failure = readText(content, at, key, settings.ErofsVerityImageRepository)
+			settings.ErofsVerityImageRepository, failure = readText(content, at, key)
 		case "TCPAIR_REPOSITORY":
-			settings.TCPairRepository, failure = readText(content, at, key, settings.TCPairRepository)
+			settings.TCPairRepository, failure = readText(content, at, key)
 		case "DNS_01_CERTIFICATES_REPOSITORY":
-			settings.DNS01CertificatesRepository, failure = readText(content, at, key, settings.DNS01CertificatesRepository)
+			settings.DNS01CertificatesRepository, failure = readText(content, at, key)
 		case "GO_CI_CHECKS_REPOSITORY":
-			settings.GoCIChecksRepository, failure = readText(content, at, key, settings.GoCIChecksRepository)
+			settings.GoCIChecksRepository, failure = readText(content, at, key)
 		case "PBKDF2_PASSWORDS_REPOSITORY":
-			settings.PBKDF2PasswordsRepository, failure = readText(content, at, key, settings.PBKDF2PasswordsRepository)
+			settings.PBKDF2PasswordsRepository, failure = readText(content, at, key)
 		case "TOML_TO_JSON_REPOSITORY":
-			settings.TOMLToJSONRepository, failure = readText(content, at, key, settings.TOMLToJSONRepository)
+			settings.TOMLToJSONRepository, failure = readText(content, at, key)
 		case "SIGNED_GO_BUILD_REPOSITORY":
-			settings.SignedGoBuildRepository, failure = readText(content, at, key, settings.SignedGoBuildRepository)
+			settings.SignedGoBuildRepository, failure = readText(content, at, key)
 		case "VM_AMI_NAME":
-			settings.VMAMIName, failure = readText(content, at, key, settings.VMAMIName)
+			settings.VMAMIName, failure = readText(content, at, key)
 		case "REPOSITORY":
-			settings.Repository, failure = readText(content, at, key, settings.Repository)
+			settings.Repository, failure = readText(content, at, key)
 		case "GITHUB_REPOSITORY":
-			settings.GitHubRepository, failure = readText(content, at, key, settings.GitHubRepository)
+			settings.GitHubRepository, failure = readText(content, at, key)
 		case "GITHUB_TOKEN_PARAMETER":
-			settings.GitHubTokenParameter, failure = readText(content, at, key, settings.GitHubTokenParameter)
+			settings.GitHubTokenParameter, failure = readText(content, at, key)
 		case "SECUREBOOT_KEY":
-			settings.SecurebootKey, failure = readText(content, at, key, settings.SecurebootKey)
+			settings.SecurebootKey, failure = readText(content, at, key)
 		case "PCR_KEY":
-			settings.PCRKey, failure = readText(content, at, key, settings.PCRKey)
+			settings.PCRKey, failure = readText(content, at, key)
 		case "IMAGE_KEY":
-			settings.ImageKey, failure = readText(content, at, key, settings.ImageKey)
+			settings.ImageKey, failure = readText(content, at, key)
 		case "RPM_CACHE_KEY":
-			settings.RPMCacheKey, failure = readText(content, at, key, settings.RPMCacheKey)
+			settings.RPMCacheKey, failure = readText(content, at, key)
 		case "BUILDER_KEY":
-			settings.BuilderKey, failure = readText(content, at, key, settings.BuilderKey)
+			settings.BuilderKey, failure = readText(content, at, key)
 		case "BUILD_INSTANCE_NAME":
-			settings.BuildInstanceName, failure = readText(content, at, key, settings.BuildInstanceName)
+			settings.BuildInstanceName, failure = readText(content, at, key)
 		case "PUBLISHER_INSTANCE_NAME":
-			settings.PublisherInstanceName, failure = readText(content, at, key, settings.PublisherInstanceName)
+			settings.PublisherInstanceName, failure = readText(content, at, key)
 		case "TEST_INSTANCE_NAME":
-			settings.TestInstanceName, failure = readText(content, at, key, settings.TestInstanceName)
+			settings.TestInstanceName, failure = readText(content, at, key)
 		case "PUBLISHER_LOG":
-			settings.PublisherLog, failure = readText(content, at, key, settings.PublisherLog)
+			settings.PublisherLog, failure = readText(content, at, key)
 		case "BUILD_LOG":
-			settings.BuildLog, failure = readText(content, at, key, settings.BuildLog)
+			settings.BuildLog, failure = readText(content, at, key)
 		case "BUILDER_DIGEST_PARAMETER":
-			settings.BuilderDigestParameter, failure = readText(content, at, key, settings.BuilderDigestParameter)
+			settings.BuilderDigestParameter, failure = readText(content, at, key)
 		case "RELEASE_TEST_DOMAIN":
 			// Load accepts a file without this setting, so that the commands before provision run while the operator
 			// chooses the domain.
 			var domain string
-			if domain, failure = readText(content, at, key, ""); failure == "" {
+			if domain, failure = readText(content, at, key); failure == "" {
 				failure = textFailure(key, domain)
 				settings.ReleaseTestDomain = &domain
 			}
 		case "RELEASE_TEST_TAILSCALE_KEY_PARAMETER":
-			settings.ReleaseTestTailscaleKeyParameter, failure = readText(content, at, key, settings.ReleaseTestTailscaleKeyParameter)
+			settings.ReleaseTestTailscaleKeyParameter, failure = readText(content, at, key)
 		case "RELEASE_TEST_EPHEMERAL_TAILSCALE_KEY_PARAMETER":
-			settings.ReleaseTestEphemeralTailscaleKeyParameter, failure = readText(content, at, key, settings.ReleaseTestEphemeralTailscaleKeyParameter)
+			settings.ReleaseTestEphemeralTailscaleKeyParameter, failure = readText(content, at, key)
 		case "BUILD_PARAMETER_PATH":
-			settings.BuildParameterPath, failure = readText(content, at, key, settings.BuildParameterPath)
+			settings.BuildParameterPath, failure = readText(content, at, key)
 		case "VM_PARAMETER_PATH":
-			settings.VMParameterPath, failure = readText(content, at, key, settings.VMParameterPath)
+			settings.VMParameterPath, failure = readText(content, at, key)
 		default:
 			failure = strconv.Quote(key) + " is an unknown setting"
 		}

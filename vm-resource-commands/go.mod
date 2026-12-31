@@ -3,6 +3,7 @@ module vm-resources
 go 1.27
 
 require (
+	TOML-to-JSON v0.0.0
 	commands v0.0.0-00010101000000-000000000000
 	github.com/aws/aws-sdk-go-v2 v1.51.1
 	github.com/aws/aws-sdk-go-v2/config v1.33.26
@@ -36,5 +37,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.8 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 )
+
+replace TOML-to-JSON => ../../TOML-to-JSON
 
 replace commands => ../commands

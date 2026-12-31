@@ -6,10 +6,10 @@ import (
 	"vm-resources/settings"
 )
 
-// Configure returns settings.json's REGION, where the deployment's AWS resources live, and loads
+// Configure returns settings.toml's REGION, where the deployment's AWS resources live, and loads
 // this machine's AWS sign-in for it.
 func Configure() (string, string) {
-	deploymentSettings, failure := settings.Load("settings.json")
+	deploymentSettings, failure := settings.Load("settings.toml")
 	if failure != "" {
 		return "", failure
 	}

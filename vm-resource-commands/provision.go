@@ -54,7 +54,7 @@ func (env environment) provision() string {
 	}
 	// Each build tests its release before publishing it, and a build whose test lacks either of these publishes nothing.
 	if s.ReleaseTestDomain == nil {
-		return "settings.json must set RELEASE_TEST_DOMAIN, which the release test takes. Set it, commit, and push main (see README)"
+		return "settings.toml must set RELEASE_TEST_DOMAIN, which the release test takes. Set it, commit, and push main (see README)"
 	}
 	for _, key := range []struct{ parameter, command string }{
 		{s.ReleaseTestTailscaleKeyParameter, "set-release-test-tailscale-key"},

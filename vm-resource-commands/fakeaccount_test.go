@@ -122,7 +122,7 @@ type fakeAccount struct {
 
 func newFakeAccount(t *testing.T) *fakeAccount {
 	t.Chdir("..")
-	deploymentSettings, failure := settings.Load("settings.json")
+	deploymentSettings, failure := settings.Load("settings.toml")
 	if failure != "" {
 		t.Fatal(failure)
 	}

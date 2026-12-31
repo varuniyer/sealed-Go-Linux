@@ -232,7 +232,7 @@ func writeRRsets(runToken desec.RunToken, rrsets []plannedRRset) ([]string, bool
 	for i := 0; i < len(rrsets); i++ {
 		for k := 0; k < i; k++ {
 			if rrsets[k].name == rrsets[i].name && rrsets[k].Type == rrsets[i].Type {
-				return nil, false, "the deployment names the " + rrsets[i].Type + " RRset of " + rrsets[i].name + " twice, because an alias domain in settings.json repeats a name that the deployment already uses"
+				return nil, false, "the deployment names the " + rrsets[i].Type + " RRset of " + rrsets[i].name + " twice, because an alias domain in settings.toml repeats a name that the deployment already uses"
 			}
 		}
 	}

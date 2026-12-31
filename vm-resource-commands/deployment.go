@@ -23,7 +23,7 @@ const (
 	vmDesecTokenName = "solomail"
 )
 
-// environment holds what the commands that change the deployment take from settings.json and the checkout, and the
+// environment holds what the commands that change the deployment take from settings.toml and the checkout, and the
 // address of deSEC's API, which a test replaces. publishesPGPKey tells whether the checkout holds commands.PGPPublicKeyFile. Every call outside the program goes through
 // machine, whose test hooks replace AWS, the terminal, and the VM's servers.
 type environment struct {

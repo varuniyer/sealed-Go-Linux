@@ -40,7 +40,7 @@ func noArguments(method func(environment) string) func([]string) string {
 // commandTable lists the commands in the order of their names, which usageText prints and Run
 // dispatches by.
 var commandTable = []command{
-	{name: "apply-settings", summary: "Make the running deployment match settings.json and infrastructure.yaml, and reboot the VM when it writes a parameter that differed", run: noArguments(environment.applySettings)},
+	{name: "apply-settings", summary: "Make the running deployment match settings.toml and infrastructure.yaml, and reboot the VM when it writes a parameter that differed", run: noArguments(environment.applySettings)},
 	{name: "change-david-password", summary: "Send the VM a new DAVid password, and reboot it", run: noArguments(environment.changeDavidPassword)},
 	{name: "change-diskey-job-keys", summary: "Send the VM new keys for Diskey's port for jobs, print the job-keys line, and reboot the VM", run: noArguments(environment.changeDiskeyJobKeys)},
 	{name: "change-mail-password", summary: "Send the VM a new mail password, and reboot it", run: noArguments(environment.changeMailPassword)},
@@ -139,8 +139,8 @@ var commandTable = []command{
 	}},
 	{name: "deprovision", summary: "Remove everything provision made, the VM and its data included, once the operator confirms", run: noArguments(environment.deprovision)},
 	{name: "provision", summary: "Create the deployment and its VM while no VM exists", run: noArguments(environment.provision)},
-	{name: "region", summary: "Print the AWS region that settings.json names", run: func(arguments []string) string {
-		// region lets a shell that runs the AWS CLI take the region from settings.json alone.
+	{name: "region", summary: "Print the AWS region that settings.toml names", run: func(arguments []string) string {
+		// region lets a shell that runs the AWS CLI take the region from settings.toml alone.
 		if len(arguments) > 0 {
 			return noArgumentsFailure
 		}

@@ -62,7 +62,7 @@ func (env environment) deployStack(subnet string, allocationID string) string {
 }
 
 // fixedStackParameter is a stack parameter that only a new deployment takes, with its setting in
-// settings.json and that setting's value.
+// settings.toml and that setting's value.
 type fixedStackParameter struct {
 	parameter string
 	setting   string

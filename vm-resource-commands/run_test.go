@@ -2,11 +2,11 @@ package resources
 
 import (
 	"bytes"
-	"encoding/json"
 	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -18,20 +18,12 @@ import (
 func useRunAccount(t *testing.T, account *fakeAccount) {
 	t.Helper()
 	directory := t.TempDir()
-	content, err := os.ReadFile("settings.json")
+	content, err := os.ReadFile("settings.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var settings map[string]any
-	if err := json.Unmarshal(content, &settings); err != nil {
-		t.Fatal(err)
-	}
-	settings["DOMAIN"] = account.settings.Domain
-	content, err = json.Marshal(settings)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(directory, "settings.json"), content, 0600); err != nil {
+	content = regexp.MustCompile(`(?m)^DOMAIN = .*`).ReplaceAll(content, []byte(`DOMAIN = "`+account.settings.Domain+`"`))
+	if err := os.WriteFile(filepath.Join(directory, "settings.toml"), content, 0600); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir(directory)
@@ -149,7 +141,7 @@ func TestRunStoresEachReleaseTestTailscaleKey(t *testing.T) {
 func TestRunChangesTheDavidPasswordAlone(t *testing.T) {
 	account := newFakeAccount(t)
 	useRunAccount(t, account)
-	loaded, failure := settings.Load("settings.json")
+	loaded, failure := settings.Load("settings.toml")
 	if failure != "" {
 		t.Fatal(failure)
 	}

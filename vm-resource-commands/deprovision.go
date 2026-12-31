@@ -220,7 +220,7 @@ func (env environment) deprovision() string {
 	}
 
 	// The DNS records derive from the deployment's parameters, which the step after this deletes,
-	// and from settings.json while a stopped provision left none. The MX and mail A RRsets stay, so
+	// and from settings.toml while a stopped provision left none. The MX and mail A RRsets stay, so
 	// mail sent before the next provision arrives once its VM runs, since senders retry for days.
 	names := deploymentNames{domain: s.Domain, dkimSelector: dkimSelector, websiteAliasDomains: s.WebsiteAliasDomains, mailAliasDomains: s.MailAliasDomains}
 	if deployed {
