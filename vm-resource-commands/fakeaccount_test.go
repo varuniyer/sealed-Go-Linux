@@ -487,6 +487,9 @@ func (account *fakeAccount) handle(call awsfake.Call) (any, error) {
 		if account.stack.status == cloudformationtypes.StackStatusRollbackComplete {
 			return nil, &smithy.GenericAPIError{Code: "ValidationError", Message: "Stack:sealed-go-linux is in ROLLBACK_COMPLETE state and can not be updated."}
 		}
+		if size, limit := len(aws.ToString(request.TemplateBody)), 51_200; size > limit {
+			account.t.Errorf("CloudFormation takes a template of at most %d bytes, and this one holds %d", limit, size)
+		}
 		changeSet := &fakeChangeSet{template: aws.ToString(request.TemplateBody), parameters: parameters, status: cloudformationtypes.ChangeSetStatusCreateComplete}
 		if changeSet.template == account.stack.template && maps.Equal(parameters, account.stack.parameters) {
 			changeSet.status, changeSet.reason = cloudformationtypes.ChangeSetStatusFailed, "The submitted information didn't contain changes."

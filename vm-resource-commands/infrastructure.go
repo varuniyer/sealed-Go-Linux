@@ -1,6 +1,7 @@
 package resources
 
 import (
+	"regexp"
 	"strconv"
 	"vm-resources/machine"
 	"vm-resources/parameters"
@@ -45,6 +46,9 @@ func (env environment) deployStack(subnet string, allocationID string) string {
 	if !ok {
 		return "infrastructure.yaml cannot be read"
 	}
+	// The comments would put the template over CloudFormation's limit. The space after "#" keeps the user data's
+	// "#cloud-config" lines.
+	template = regexp.MustCompile(`(?m)^ *# .*\n`).ReplaceAllString(template, "")
 	stackParameters := []machine.KeyValue{
 		{Key: "BuildInstanceType", Value: env.settings.BuildInstanceType}, {Key: "TestInstanceType", Value: env.settings.TestInstanceType},
 		{Key: "PublisherInstanceType", Value: env.settings.PublisherInstanceType},
