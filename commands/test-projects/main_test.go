@@ -28,10 +28,10 @@ func TestRunChecksReportsEachFailure(t *testing.T) {
 		case command.Args[0] == "cp":
 			project := filepath.Base(command.Args[len(command.Args)-1])
 			want := map[string]string{
-				"confined":            "cp -a confined DNS-01-certificates Go-CI-checks PBKDF2-passwords /root/signed-go-build ",
-				"david":               "cp -a david DNS-01-certificates Go-CI-checks PBKDF2-passwords /root/signed-go-build ",
-				"solomail":            "cp -a solomail DNS-01-certificates Go-CI-checks PBKDF2-passwords /root/signed-go-build ",
-				"DNS-01-certificates": "cp -a DNS-01-certificates Go-CI-checks PBKDF2-passwords /root/signed-go-build ",
+				"confined":            "cp -a confined DNS-01-certificates Go-CI-checks PBKDF2-passwords TOML-to-JSON /root/signed-go-build ",
+				"david":               "cp -a david DNS-01-certificates Go-CI-checks PBKDF2-passwords TOML-to-JSON /root/signed-go-build ",
+				"solomail":            "cp -a solomail DNS-01-certificates Go-CI-checks PBKDF2-passwords TOML-to-JSON /root/signed-go-build ",
+				"DNS-01-certificates": "cp -a DNS-01-certificates Go-CI-checks PBKDF2-passwords TOML-to-JSON /root/signed-go-build ",
 			}[project] + filepath.Join(checksDirectory, project) + "/"
 			if strings.Join(command.Args, " ") != want {
 				t.Errorf("%s was copied with %q", project, command.Args)

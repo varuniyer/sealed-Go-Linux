@@ -96,6 +96,7 @@ func fixedStackParameters(s settings.Settings) []fixedStackParameter {
 		{parameter: "SolomailRepository", setting: "SOLOMAIL_REPOSITORY", value: s.SolomailRepository},
 		{parameter: "TcpairRepository", setting: "TCPAIR_REPOSITORY", value: s.TCPairRepository},
 		{parameter: "TestInstanceName", setting: "TEST_INSTANCE_NAME", value: s.TestInstanceName},
+		{parameter: "TomlToJsonRepository", setting: "TOML_TO_JSON_REPOSITORY", value: s.TOMLToJSONRepository},
 		{parameter: "VmParameterPath", setting: "VM_PARAMETER_PATH", value: s.VMParameterPath},
 		{parameter: "WebsiteRepository", setting: "WEBSITE_REPOSITORY", value: s.WebsiteRepository},
 	}
