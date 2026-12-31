@@ -20,7 +20,6 @@ import (
 	"strings"
 	"syscall"
 
-	"commands"
 	"commands/buildstage"
 	"commands/codecommit"
 	"commands/execute"
@@ -39,14 +38,6 @@ func publish(ctx context.Context, region string, repositories []string) error {
 	root, err := os.Getwd()
 	if err != nil {
 		return err
-	}
-	text, err := os.ReadFile("settings.json")
-	if err != nil {
-		return err
-	}
-	settings, ok := commands.Settings(string(text))
-	if !ok {
-		return errors.New("settings.json holds a value that is no string, integer, or array of strings")
 	}
 	if err := os.Setenv("AWS_DEFAULT_REGION", region); err != nil {
 		return err
@@ -125,7 +116,7 @@ func publish(ctx context.Context, region string, repositories []string) error {
 		fmt.Fprintf(inputs, "%s %x\n", file, sha256.Sum256(content))
 	}
 
-	store := []string{"-region", region, "-bucket", os.Getenv("BUILDER_BUCKET"), "-key", settings["BUILDER_KEY"], "-name", "source-builder",
+	store := []string{"-region", region, "-bucket", os.Getenv("BUILDER_BUCKET"), "-key", os.Getenv("BUILDER_KEY"), "-name", "source-builder",
 		"-version", "go=" + strings.TrimSpace(string(goVersion)), "-version", "inputs=" + hex.EncodeToString(inputs.Sum(nil))}
 	_, err = output(slices.Concat([]string{"signed-go-build", "fetch"}, store, []string{"published.erofs"})...)
 	if err == nil {
@@ -166,7 +157,7 @@ func publish(ctx context.Context, region string, repositories []string) error {
 	}
 	fmt.Println("publish-builder: published the builder of commit", commit)
 	// A new value of the parameter starts a build.
-	_, err = output("aws", "ssm", "put-parameter", "--name", settings["BUILD_PARAMETER_PATH"]+settings["BUILDER_DIGEST_PARAMETER"],
+	_, err = output("aws", "ssm", "put-parameter", "--name", os.Getenv("BUILDER_DIGEST_PARAMETER_PATH"),
 		"--value", "sha256:"+hex.EncodeToString(digest.Sum(nil)), "--type", "String", "--overwrite")
 	return err
 }

@@ -20,8 +20,7 @@ func installFakeMachine(t *testing.T, fetch string) *[]string {
 	t.Helper()
 	root := t.TempDir()
 	for file, content := range map[string]string{
-		"settings.json": `{"BUILD_PARAMETER_PATH": "/sealed-go-linux-build/", "BUILDER_KEY": "alias/builder", "BUILDER_DIGEST_PARAMETER": "builder-digest"}`,
-		"go-version":    "go1.27.5\n", "build-stage/main.go": "package main\n", "signing-keys/key.asc": "key", "ca-bundle/main.go": "package main\n",
+		"go-version": "go1.27.5\n", "build-stage/main.go": "package main\n", "signing-keys/key.asc": "key", "ca-bundle/main.go": "package main\n",
 		"builder-output/.keep": "", "ubi-packages/rpmdb.sqlite": "packages",
 	} {
 		path := filepath.Join(root, file)
@@ -33,6 +32,8 @@ func installFakeMachine(t *testing.T, fetch string) *[]string {
 		t.Fatal(err)
 	}
 	t.Chdir(root + "/commands")
+	t.Setenv("BUILDER_KEY", "alias/builder")
+	t.Setenv("BUILDER_DIGEST_PARAMETER_PATH", "/sealed-go-linux-build/builder-digest")
 	lines := &[]string{}
 	savedRun, savedClone := execute.Run, clone
 	t.Cleanup(func() { execute.Run, clone = savedRun, savedClone })

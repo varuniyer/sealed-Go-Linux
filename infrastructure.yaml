@@ -632,7 +632,7 @@ Resources:
                   After=network-online.target
                   [Service]
                   Type=oneshot
-                  Environment=HOME=/root CGO_ENABLED=0 BUILDER_BUCKET=${BuilderBucket} PATH=/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+                  Environment=HOME=/root CGO_ENABLED=0 BUILDER_BUCKET=${BuilderBucket} BUILDER_KEY=${BuilderKey} BUILDER_DIGEST_PARAMETER_PATH=${BuildParameterPath}${BuilderDigestParameter} PATH=/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
                   WorkingDirectory=-/root/sealed-Go-Linux
                   StandardOutput=append:/var/log/publish-builder.log
                   StandardError=append:/var/log/publish-builder.log
