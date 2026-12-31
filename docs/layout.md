@@ -7,7 +7,7 @@
 - `commands/` holds the Go module of the commands that the VM and the build run (see [Commands](architecture.md)). Its `build-image/` holds the build (see [Builds](architecture.md)), `start-build/` and `test-projects/` are the first programs of the build and test instances, `install-go/`, `build-toolchain/`, `fetch-llvm/`, `build-kernel/`, `compile-selinux-policy/`, `compile-projects/`, `fetch-tailscale-release/`, `compile-caddy/`, `build-site/`, `generate-confined-configuration/`, and `make-image-data/` serve the stages that their names or `build-stage/` give them, `fetch/`, `golang/`, `signed/`, `kconfig/`, `execute/`, `buildstage/`, `passwordhash/`, `codecommit/`, `sources/`, `formatting/`, `stdio/`, `kmskey/`, `imapclient/`, and `versionlist/` hold what these programs share, and `vm-setup/` holds the `vm-setup` binary, whose `image` command applies the rootfs stage's build-time mutations.
 - `commands/publish-builder/` publishes the builder image to the builder bucket (see [Builder Publishing](architecture.md)).
 - `instance/fetch-go.sh` runs on the build, test, and publisher instances (see [Builds](architecture.md)).
-- `settings.json` holds the deployment settings (see [Prepare the Machine, Accounts, and Settings](deployment.md#1-prepare-the-machine-accounts-and-settings)), and the names the `vm-resources` commands share with the build or the stack: the region, the VM AMI, this repository's CodeCommit repository, the website's and the eleven projects' CodeCommit repositories, the key aliases, the build and publisher instances' names, the build and publisher logs' keys, and the two parameter paths.
+- `settings.toml` holds the deployment settings (see [Prepare the Machine, Accounts, and Settings](deployment.md#1-prepare-the-machine-accounts-and-settings)), and the names the `vm-resources` commands share with the build or the stack: the region, the VM AMI, this repository's CodeCommit repository, the website's and the eleven projects' CodeCommit repositories, the key aliases, the build and publisher instances' names, the build and publisher logs' keys, and the two parameter paths.
 - `commands/golang/` and `google-linux-signing-key.pub` download a Go release from go.dev, which the build accepts only under Google's GPG signature (see [Caddy](architecture.md) and [Compiling Commands](architecture.md)).
 - `infrastructure.yaml` is the CloudFormation template for the deployment's resources outside the VM (see [Provision the VM](deployment.md#3-provision-the-vm)).
 - `commands/build-image/publish.go` runs signed-go-build to publish each build's GitHub release and to record its commit status (see [GitHub Releases](architecture.md)).
@@ -22,7 +22,7 @@
 - `etc/` holds the image's `passwd`, `group`, `hosts`, `selinux/config`, and `solomail/pgp-public-key.gpg`, the optional PGP public key.
 
 ## VM Boot and Update Files
-- `confined.json` holds the init's steps and services (see [Init](architecture.md)).
+- `confined.toml` holds the init's steps and services (see [Init](architecture.md)).
 - `commands/link-phc/` is the step that waits for the PTP hardware clock and links `/dev/ptp_ena` to it (see [Clock](hardening.md#host)).
 - `commands/wait-for-default-route/` is the network service, which holds the boot until the VM has a default route (see [Init](architecture.md)).
 - `commands/boot-configuration/` is the boot-configuration service, which runs as root on each boot and renders configuration files from Parameter Store and the secret store (see [Secret Handling](hardening.md#secrets)).

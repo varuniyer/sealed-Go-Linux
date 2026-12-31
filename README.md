@@ -18,11 +18,11 @@ Nothing logs into the VM. The OS is one image that each build signs. The VM boot
 
 You need an AWS account, a domain on deSEC, and a Tailscale tailnet with MagicDNS and HTTPS certificates turned on, and Amazon SES must send for the domain (see [Deployment & Configuration](docs/deployment.md#1-prepare-the-machine-accounts-and-settings)).
 
-1. Prepare this machine as [Deployment & Configuration](docs/deployment.md#1-prepare-the-machine-accounts-and-settings) describes, then compile `./vm-resources`:
+1. Prepare this machine as [Deployment & Configuration](docs/deployment.md#1-prepare-the-machine-accounts-and-settings) describes, clone [TOML-to-JSON](https://github.com/varuniyer/TOML-to-JSON) beside this repository, then compile `./vm-resources`:
    ```bash
    go -C commands run ./build-vm-resources
    ```
-2. Edit `settings.json`, adding `RELEASE_TEST_DOMAIN`, then commit the change. [Deployment & Configuration](docs/deployment.md#1-prepare-the-machine-accounts-and-settings) describes each setting and the release test's tailnet.
+2. Edit `settings.toml`, adding `RELEASE_TEST_DOMAIN`, then commit the change. [Deployment & Configuration](docs/deployment.md#1-prepare-the-machine-accounts-and-settings) describes each setting and the release test's tailnet.
 3. Reserve the VM's address, and store two reusable auth keys of the release test's tailnet, the second one ephemeral:
    ```bash
    ./vm-resources reserve-address
