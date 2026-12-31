@@ -1277,7 +1277,7 @@ Resources:
               - Key: Name
                 Value: sealed-go-linux-release-test-vm
 
-  # Each port that admits traffic here must stay in confined.json's lists, because the VM's packet filter drops the rest.
+  # Each port that admits traffic here must stay in confined.toml's lists, because the VM's packet filter drops the rest.
   VmSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
@@ -1296,17 +1296,17 @@ Resources:
           FromPort: 25
           ToPort: 25
           CidrIp: 0.0.0.0/0
-        # tcpair's client port and agent port, which confined.json's listen list names.
+        # tcpair's client port and agent port, which confined.toml's listen list names.
         - IpProtocol: tcp
           FromPort: 2222
           ToPort: 2223
           CidrIp: 0.0.0.0/0
-        # diskey's port for jobs, which confined.json's listen list names.
+        # diskey's port for jobs, which confined.toml's listen list names.
         - IpProtocol: tcp
           FromPort: 7002
           ToPort: 7002
           CidrIp: 0.0.0.0/0
-        # tailscaled's UDP port, which confined.json passes as --port and lists in bind_udp_ports.
+        # tailscaled's UDP port, which confined.toml passes as --port and lists in bind_udp_ports.
         - IpProtocol: udp
           FromPort: 41641
           ToPort: 41641

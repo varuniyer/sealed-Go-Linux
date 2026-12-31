@@ -4,11 +4,11 @@ gen_require(`
     type init_t, fs_t, clock_device_t, efivarfs_t;
 ')
 
-# The rootcontext= option with which confined.json mounts /var relabels the root of a new filesystem.
+# The rootcontext= option with which confined.toml mounts /var relabels the root of a new filesystem.
 allow init_t fs_t:filesystem relabelfrom;
 
 ########################################
-# Each long-running service of confined.json has a domain of its own, which confined_service makes.
+# Each long-running service of confined.toml has a domain of its own, which confined_service makes.
 # The steps and the network, boot-configuration, and tailscale-up services stay in init_t,
 # which the unconfined module leaves unconfined. Beyond what the reference policy gives every domain, a service
 # domain may do what the rules below grant.

@@ -17,7 +17,7 @@ interface(`confined_service',`
 
 	# confined sets no_new_privs on a service before it executes the program of the service, whose file is on a
 	# nosuid mount of the root that confined makes for the service. Without these two permissions the kernel
-	# keeps the service in init_t without an error, so confined.json names the context of each service, which
+	# keeps the service in init_t without an error, so confined.toml names the context of each service, which
 	# confined checks.
 	domtrans_pattern(init_t, $2, $1)
 	allow init_t $1:process2 { nnp_transition nosuid_transition };
