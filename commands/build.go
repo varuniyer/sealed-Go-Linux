@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Settings returns each member of document, the JSON object of settings.json, as text: a string as it is, an integer
+// Settings returns each member of document, the JSON object of settings.toml, as text: a string as it is, an integer
 // from 0 to 999999999999999999 in decimal digits, and an array of strings joined by ", ".
 func Settings(document string) (map[string]string, bool) {
 	start, ok := DocumentStart(document)
@@ -52,15 +52,12 @@ func Settings(document string) (map[string]string, bool) {
 	return members, true
 }
 
-// FillSettings returns configuration, a JSON text, with each ${NAME} in it replaced by the setting NAME of the
-// document settings, escaped for the string that holds it. It fails on a name that the settings lack.
-func FillSettings(configuration string, settings string) (string, bool) {
-	members, ok := Settings(settings)
-	if !ok {
-		return "", false
-	}
+// FillSettings returns configuration, a JSON text, with each ${NAME} in it replaced by the setting NAME, escaped for
+// the string that holds it. It fails on a name that the settings lack.
+func FillSettings(configuration string, settings map[string]string) (string, bool) {
+	ok := true
 	filled := regexp.MustCompile(`\$\{([A-Z0-9_]*)\}`).ReplaceAllStringFunc(configuration, func(placeholder string) string {
-		value, found := members[placeholder[2:len(placeholder)-1]]
+		value, found := settings[placeholder[2:len(placeholder)-1]]
 		ok = ok && found
 		quoted := AppendQuoted(nil, value)
 		return string(quoted[1 : len(quoted)-1])

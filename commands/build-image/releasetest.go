@@ -102,7 +102,7 @@ func (b *build) testRelease(vmAMIName string, release int, snapshot string) (fai
 	}
 	domain := b.settings["RELEASE_TEST_DOMAIN"]
 	if domain == "" || authKey == "" || ephemeralAuthKey == "" {
-		return errors.New("the release test needs RELEASE_TEST_DOMAIN in settings.json and the Tailscale auth keys that vm-resources set-release-test-tailscale-key and set-release-test-ephemeral-tailscale-key store")
+		return errors.New("the release test needs RELEASE_TEST_DOMAIN in settings.toml and the Tailscale auth keys that vm-resources set-release-test-tailscale-key and set-release-test-ephemeral-tailscale-key store")
 	}
 
 	password, token := rand.Text(), rand.Text()

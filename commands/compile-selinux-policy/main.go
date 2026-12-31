@@ -141,7 +141,7 @@ func compile(policyRelease, selinuxRelease string) error {
 		}
 	}
 	// The policy keeps its contexts as text, which vm-setup and mkfs.erofs read.
-	// The options build the policy with multi-category security, as confined.json's labels take, and refuse a
+	// The options build the policy with multi-category security, as confined.toml's labels take, and refuse a
 	// permission that the kernel knows and the policy leaves out.
 	makePolicy := func(targets ...string) error {
 		command := exec.Command("make", "-C", policy, "CHECKPOLICY="+filepath.Join(checkpolicy, "checkpolicy"), "SEFCONTEXT_COMPILE=true",

@@ -1,15 +1,18 @@
 // Command generate-confined-configuration runs in the confined-configuration stage. It builds confined's generator
-// and writes to /confined.json the configuration that the generator derives from /sources, whose confined.json
-// it first fills with the values that settings.json gives.
+// and writes to /confined.json the configuration that the generator derives from /sources/confined.toml, which it
+// first converts to JSON and fills with the values that settings.toml gives.
 package main
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 
+	tomltojson "TOML-to-JSON"
 	"commands"
 	"commands/execute"
+	"commands/settings"
 )
 
 const (
@@ -25,19 +28,24 @@ func generate() (err error) {
 	if err := execute.Run(build); err != nil {
 		return err
 	}
-	configurationFile := sources + "/confined.json"
-	committed, err := os.ReadFile(configurationFile)
+	committed, err := os.ReadFile(sources + "/confined.toml")
 	if err != nil {
 		return err
 	}
-	settings, err := os.ReadFile(sources + "/settings.json")
+	converted, err := tomltojson.Convert(committed)
+	if err != nil {
+		return fmt.Errorf("confined.toml: %w", err)
+	}
+	deploymentSettings, err := settings.Read(sources + "/settings.toml")
 	if err != nil {
 		return err
 	}
-	filled, ok := commands.FillSettings(string(committed), string(settings))
+	filled, ok := commands.FillSettings(string(converted), deploymentSettings)
 	if !ok {
-		return errors.New("confined.json names a setting that settings.json lacks")
+		return errors.New("confined.toml names a setting that settings.toml lacks")
 	}
+	// The generator reads each path of the configuration from the configuration file's directory.
+	configurationFile := sources + "/confined.json"
 	if err := os.WriteFile(configurationFile, []byte(filled), 0o644); err != nil {
 		return err
 	}

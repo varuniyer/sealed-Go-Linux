@@ -1,4 +1,4 @@
-package commands
+package main
 
 import (
 	"encoding/json"
@@ -6,21 +6,31 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	tomltojson "TOML-to-JSON"
 )
 
-// In confined.json, only the services that secretPaths names beside a path list it, a directory above it, or a
-// file below it.
-func TestConfinedPathListsKeepSecretsFromOtherServices(t *testing.T) {
-	text, err := os.ReadFile("../confined.json")
+func readConfiguration(t *testing.T, configuration any) {
+	committed, err := os.ReadFile("../../confined.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
+	converted, err := tomltojson.Convert(committed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(converted, configuration); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// In confined.toml, only the services that secretPaths names beside a path list it, a directory above it, or a
+// file below it.
+func TestConfinedPathListsKeepSecretsFromOtherServices(t *testing.T) {
 	var configuration struct {
 		Services []map[string]any `json:"services"`
 	}
-	if err := json.Unmarshal(text, &configuration); err != nil {
-		t.Fatal(err)
-	}
+	readConfiguration(t, &configuration)
 	// Root reads each root-owned file, so user numbers alone leave these open to a service that runs as root.
 	secretPaths := map[string][]string{
 		"/var/lib/boot-configuration": {"boot-configuration"},
@@ -66,10 +76,6 @@ func TestConfinedPathListsKeepSecretsFromOtherServices(t *testing.T) {
 
 // Each service's selinux_context names the domain that selinux/confined.fc's label of its program leads to.
 func TestConfinedSELinuxContextsMatchFileContexts(t *testing.T) {
-	text, err := os.ReadFile("../confined.json")
-	if err != nil {
-		t.Fatal(err)
-	}
 	var configuration struct {
 		Services []struct {
 			Name           string   `json:"name"`
@@ -77,10 +83,8 @@ func TestConfinedSELinuxContextsMatchFileContexts(t *testing.T) {
 			SELinuxContext string   `json:"selinux_context"`
 		} `json:"services"`
 	}
-	if err := json.Unmarshal(text, &configuration); err != nil {
-		t.Fatal(err)
-	}
-	fileContexts, err := os.ReadFile("../selinux/confined.fc")
+	readConfiguration(t, &configuration)
+	fileContexts, err := os.ReadFile("../../selinux/confined.fc")
 	if err != nil {
 		t.Fatal(err)
 	}

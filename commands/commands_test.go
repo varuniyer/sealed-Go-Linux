@@ -115,7 +115,7 @@ func TestMatchingValue(t *testing.T) {
 }
 
 func TestFillSettings(t *testing.T) {
-	const settings = `{"COUNT":2,"NAME":"a\"b"}`
+	settings := map[string]string{"COUNT": "2", "NAME": `a"b`}
 	filled, ok := FillSettings(`["${COUNT}","x=${NAME}","$HOME"]`, settings)
 	if want := `["2","x=a\"b","$HOME"]`; !ok || filled != want {
 		t.Errorf("FillSettings = %q, %v, want %q", filled, ok, want)

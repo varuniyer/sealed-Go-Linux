@@ -14,6 +14,7 @@ import (
 	"commands"
 	"commands/buildstage"
 	"commands/execute"
+	"commands/settings"
 	"commands/sources"
 	"commands/versionlist"
 )
@@ -247,19 +248,15 @@ func (b *build) buildAndPublish() error {
 }
 
 func newBuild() (*build, error) {
-	text, err := os.ReadFile("settings.json")
+	deploymentSettings, err := settings.Read("settings.toml")
 	if err != nil {
 		return nil, err
-	}
-	settings, ok := commands.Settings(string(text))
-	if !ok {
-		return nil, errors.New("settings.json holds a value that is no string, integer, or array of strings")
 	}
 	goVersion, err := os.ReadFile("go-version")
 	if err != nil {
 		return nil, err
 	}
-	b := &build{settings: settings, goVersion: strings.TrimSpace(string(goVersion)), releaseBucket: os.Getenv("RELEASE_BUCKET"),
+	b := &build{settings: deploymentSettings, goVersion: strings.TrimSpace(string(goVersion)), releaseBucket: os.Getenv("RELEASE_BUCKET"),
 		rpmBucket: os.Getenv("RPM_BUCKET"), logBucket: os.Getenv("BUILD_LOG_BUCKET"), releaseTestBucket: os.Getenv("RELEASE_TEST_BUCKET"),
 		builderBucket: os.Getenv("BUILDER_BUCKET")}
 	if b.releaseBucket == "" || b.rpmBucket == "" || b.logBucket == "" || b.releaseTestBucket == "" || b.builderBucket == "" {

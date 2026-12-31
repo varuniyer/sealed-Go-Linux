@@ -360,7 +360,7 @@ func TestNewBuild(t *testing.T) {
 	for _, name := range []string{"RELEASE_BUCKET", "RPM_BUCKET", "BUILD_LOG_BUCKET", "RELEASE_TEST_BUCKET", "BUILDER_BUCKET", "AWS_DEFAULT_REGION"} {
 		t.Setenv(name, name)
 	}
-	if err := errors.Join(os.WriteFile("settings.json", []byte(`{"VM_AMI_NAME":"vm"}`), 0o644), os.WriteFile("go-version", []byte("go1.27.5\n"), 0o644)); err != nil {
+	if err := errors.Join(os.WriteFile("settings.toml", []byte(`VM_AMI_NAME = "vm"`), 0o644), os.WriteFile("go-version", []byte("go1.27.5\n"), 0o644)); err != nil {
 		t.Fatal(err)
 	}
 	b, err := newBuild()

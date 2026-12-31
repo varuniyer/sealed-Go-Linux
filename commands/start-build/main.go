@@ -24,9 +24,11 @@ func start(arguments []string) error {
 	if err := os.Chdir(".."); err != nil {
 		return err
 	}
-	// commands/go.mod names EROFS-verity-image's checkout beside the repository's, and build-image imports its packages.
-	if err := os.Symlink("project-sources/erofs-verity-image", "../EROFS-verity-image"); err != nil {
-		return err
+	// commands/go.mod names both checkouts beside the repository's, and build-image imports their packages.
+	for clone, checkout := range map[string]string{"erofs-verity-image": "EROFS-verity-image", "TOML-to-JSON": "TOML-to-JSON"} {
+		if err := os.Symlink("project-sources/"+clone, "../"+checkout); err != nil {
+			return err
+		}
 	}
 	compile := exec.Command(execute.GoDirectory+"/go", "-C", "commands", "build", "-trimpath", "-o", buildImage, "./build-image")
 	compile.Env = execute.GoEnvironment()

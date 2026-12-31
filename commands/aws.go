@@ -5,7 +5,7 @@ import (
 	"strconv"
 )
 
-// imdsURL names the instance metadata service, an address that confined.json's packet filter restricts.
+// imdsURL names the instance metadata service, an address that confined.toml's packet filter restricts.
 const imdsURL = "http://169.254.169.254/latest"
 
 // Send sends request and returns the body of a successful answer. It logs any other outcome, and
