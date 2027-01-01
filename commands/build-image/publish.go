@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"strconv"
 	"strings"
@@ -71,27 +70,14 @@ func (b *build) registerAMI(name, snapshot string, release int) (string, error) 
 
 const dependenciesFile = "dependencies.txt"
 
-// runSignedGoBuildWithToken runs signed-go-build under the token that set-github-token stores, which reaches it in its
-// environment, and returns false for a deployment without a token.
-func (b *build) runSignedGoBuildWithToken(arguments ...string) (bool, error) {
-	token, err := capture("aws", "ssm", "get-parameters", "--names", b.settings["BUILD_PARAMETER_PATH"]+b.settings["GITHUB_TOKEN_PARAMETER"], "--with-decryption", "--query", "Parameters[].Value", "--output", "text")
-	if err != nil {
-		return false, err
-	}
-	// The query prints nothing where Parameter Store holds no token.
-	fields := strings.Fields(token)
-	if len(fields) == 0 {
-		return false, nil
-	}
-	if err := os.Setenv("GITHUB_TOKEN", fields[0]); err != nil {
-		return false, err
-	}
-	defer os.Unsetenv("GITHUB_TOKEN")
-	return true, run(append([]string{"signed-go-build"}, arguments...)...)
+// runGitHubCommand runs a command of signed-go-build on the deployment's GitHub repository. signed-go-build passes over
+// a deployment without the GitHub App.
+func (b *build) runGitHubCommand(command string, arguments ...string) error {
+	return run(append([]string{"signed-go-build", command, "-region", os.Getenv("AWS_DEFAULT_REGION"), "-github", b.settings["GITHUB_REPOSITORY"]}, arguments...)...)
 }
 
 // recordCommitStatus records failure, the error that stopped the build or nil, as the status `build` of this
-// repository's commit at GitHub. For a deployment whose Parameter Store lacks the token, it returns nil.
+// repository's commit at GitHub.
 func (b *build) recordCommitStatus(failure error) error {
 	commit, err := headCommit(".")
 	if err != nil {
@@ -104,8 +90,7 @@ func (b *build) recordCommitStatus(failure error) error {
 	case failure != nil:
 		state, description = "error", "The build stopped before it finished."
 	}
-	_, err = b.runSignedGoBuildWithToken("status", "-github", b.settings["GITHUB_REPOSITORY"], "-commit", commit, "-state", state, "-context", "build", "-description", description)
-	return err
+	return b.runGitHubCommand("status", "-commit", commit, "-state", state, "-context", "build", "-description", description)
 }
 
 // publishReleaseOfBuild writes the image's dependencies to dependenciesFile and has signed-go-build publish a GitHub
@@ -138,10 +123,6 @@ func (b *build) publishReleaseOfBuild() error {
 	if err := os.WriteFile(dependenciesFile, []byte(dependencies.String()), 0o644); err != nil {
 		return err
 	}
-	published, err := b.runSignedGoBuildWithToken(append([]string{"release", "-github", b.settings["GITHUB_REPOSITORY"], "-dependencies", dependenciesFile,
+	return b.runGitHubCommand("release", append([]string{"-dependencies", dependenciesFile,
 		".", "/root/website"}, projectClones()...)...)
-	if err == nil && !published {
-		fmt.Println("Parameter Store holds no GitHub token, so the build publishes no release.")
-	}
-	return err
 }

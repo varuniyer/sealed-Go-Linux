@@ -240,9 +240,6 @@ var commandTable = []command{
 		machine.Log("reserve-address allocated " + publicIP + " as " + addressName + ".")
 		return ""
 	}},
-	{name: "set-github-token", summary: "Store the GitHub token under which each build publishes its release", run: noArguments(func(env environment) string {
-		return storeSecret(env.settings.BuildParameterPath, env.settings.GitHubTokenParameter, "GitHub token with write access to the contents of "+env.settings.GitHubRepository)
-	})},
 	{name: "set-release-test-tailscale-key", summary: "Store the Tailscale auth key of the release test's update VM", run: noArguments(func(env environment) string {
 		return storeSecret(env.settings.BuildParameterPath, env.settings.ReleaseTestTailscaleKeyParameter, "reusable auth key of the release test's tailnet")
 	})},

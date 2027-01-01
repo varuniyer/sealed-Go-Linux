@@ -9,5 +9,4 @@ It names the loss and proceeds only after you type `sealed-Go-Linux`. A rerun fi
 2. Delete the `sealed-go-linux-vm` machine in the Tailscale admin console, so the new VM takes its name, and generate a new one-time auth key.
 3. Run `./vm-resources set-release-test-tailscale-key` and `./vm-resources set-release-test-ephemeral-tailscale-key`, because `deprovision` deleted the stored keys.
 4. Run `./vm-resources provision`, which starts a publisher instance and stops. Once Parameter Store holds the builder's digest, run it again.
-5. To publish releases, run `./vm-resources set-github-token`, because `deprovision` deleted the token.
-6. Connect as [Access](access.md) describes.
+5. Connect as [Access](access.md) describes.

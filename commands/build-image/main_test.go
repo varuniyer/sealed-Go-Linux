@@ -418,56 +418,33 @@ func TestGitHubReleaseDependencies(t *testing.T) {
 	}
 }
 
-func TestPublishReleaseRunsSignedGoBuildWithTheTokenInItsEnvironment(t *testing.T) {
+func TestPublishReleaseRunsSignedGoBuildInTheBuildsRegion(t *testing.T) {
 	m := installFakeMachine(t)
-	m.answers["ssm get-parameters"] = "secret"
 	writeVersionFiles(t, "")
+	t.Setenv("AWS_DEFAULT_REGION", "us-east-2")
 	b := testBuild()
 	b.settings["GITHUB_REPOSITORY"] = "o/r"
-	recorded := run
-	var token string
-	run = func(commandLine ...string) error {
-		token = os.Getenv("GITHUB_TOKEN")
-		return recorded(commandLine...)
-	}
 	if err := b.publishReleaseOfBuild(); err != nil {
 		t.Fatal(err)
 	}
-	if last := m.lines[len(m.lines)-1]; token != "secret" || last != "signed-go-build release -github o/r -dependencies dependencies.txt . /root/website" {
-		t.Errorf("ran %q with the token %q", last, token)
-	}
-	if slices.ContainsFunc(m.lines, func(line string) bool { return strings.Contains(line, "secret") }) || os.Getenv("GITHUB_TOKEN") != "" {
-		t.Error("the token outlived the command or reached a command line")
+	if last := m.lines[len(m.lines)-1]; last != "signed-go-build release -region us-east-2 -github o/r -dependencies dependencies.txt . /root/website" {
+		t.Errorf("ran %q", last)
 	}
 }
 
 func TestRecordCommitStatusStatesTheBuildsResult(t *testing.T) {
 	for state, failure := range map[string]error{"success": nil, "failure": fmt.Errorf("%w hash: None", errNoPassedVerdict), "error": errors.New("a stage failed")} {
 		m := installFakeMachine(t)
-		m.answers["ssm get-parameters"], m.answers["rev-parse HEAD"] = "secret", "abc"
+		m.answers["rev-parse HEAD"] = "abc"
+		t.Setenv("AWS_DEFAULT_REGION", "us-east-2")
 		b := testBuild()
 		b.settings["GITHUB_REPOSITORY"] = "o/r"
 		if err := b.recordCommitStatus(failure); err != nil {
 			t.Fatal(err)
 		}
-		if last := m.lines[len(m.lines)-1]; !strings.HasPrefix(last, "signed-go-build status -github o/r -commit abc -state "+state+" -context build -description ") {
+		if last := m.lines[len(m.lines)-1]; !strings.HasPrefix(last, "signed-go-build status -region us-east-2 -github o/r -commit abc -state "+state+" -context build -description ") {
 			t.Errorf("a build that ended with %v ran %q", failure, last)
 		}
-	}
-}
-
-func TestRecordCommitStatusWithoutAToken(t *testing.T) {
-	m := installFakeMachine(t)
-	if err := testBuild().recordCommitStatus(nil); err != nil || slices.ContainsFunc(m.lines, func(line string) bool { return strings.HasPrefix(line, "signed-go-build ") }) {
-		t.Errorf("returned %v after %q", err, m.lines)
-	}
-}
-
-func TestPublishReleaseWithoutAToken(t *testing.T) {
-	m := installFakeMachine(t)
-	writeVersionFiles(t, "")
-	if err := testBuild().publishReleaseOfBuild(); err != nil || slices.ContainsFunc(m.lines, func(line string) bool { return strings.HasPrefix(line, "git ") }) {
-		t.Errorf("returned %v after %q", err, m.lines)
 	}
 }
 

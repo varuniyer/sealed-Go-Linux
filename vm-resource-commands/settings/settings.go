@@ -51,7 +51,6 @@ type Settings struct {
 	VMAMIName                                 string
 	Repository                                string
 	GitHubRepository                          string
-	GitHubTokenParameter                      string
 	SecurebootKey                             string
 	PCRKey                                    string
 	ImageKey                                  string
@@ -263,8 +262,6 @@ func Load(path string) (Settings, string) {
 			settings.Repository, failure = readText(content, at, key)
 		case "GITHUB_REPOSITORY":
 			settings.GitHubRepository, failure = readText(content, at, key)
-		case "GITHUB_TOKEN_PARAMETER":
-			settings.GitHubTokenParameter, failure = readText(content, at, key)
 		case "SECUREBOOT_KEY":
 			settings.SecurebootKey, failure = readText(content, at, key)
 		case "PCR_KEY":
@@ -350,7 +347,6 @@ func Load(path string) (Settings, string) {
 		textFailure("VM_AMI_NAME", settings.VMAMIName),
 		textFailure("REPOSITORY", settings.Repository),
 		textFailure("GITHUB_REPOSITORY", settings.GitHubRepository),
-		textFailure("GITHUB_TOKEN_PARAMETER", settings.GitHubTokenParameter),
 		textFailure("SECUREBOOT_KEY", settings.SecurebootKey),
 		textFailure("PCR_KEY", settings.PCRKey),
 		textFailure("IMAGE_KEY", settings.ImageKey),
