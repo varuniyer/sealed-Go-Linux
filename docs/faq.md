@@ -27,7 +27,7 @@ aws s3 cp "s3://sealed-go-linux-build-logs-$account_id/build.log" -
 
 ## How do I change a setting?
 
-Edit `settings.toml` and run `./vm-resources apply-settings`. It writes a changed `ACME_EMAIL`, `WEBSITE_ALIAS_DOMAINS`, `MAIL_ALIAS_DOMAINS`, `MTA_STS_MODE`, or `MTA_STS_MAX_AGE` to the VM's parameters. When it changed a parameter, it reboots the VM (see [Stateless Configuration](architecture.md)) and waits as [Verify the First Boot](deployment.md#4-verify-the-first-boot) describes. It then writes the DNS records, so senders fetch the MTA-STS policy again only once the VM serves it, and deletes the records of each alias domain the settings no longer name.
+Edit `settings.toml` and run `./vm-resources apply-settings`. It writes a changed `WEBSITE_ALIAS_DOMAINS`, `MAIL_ALIAS_DOMAINS`, `MTA_STS_MODE`, or `MTA_STS_MAX_AGE` to the VM's parameters. When it changed a parameter, it reboots the VM (see [Stateless Configuration](architecture.md)) and waits as [Verify the First Boot](deployment.md#4-verify-the-first-boot) describes. It then writes the DNS records, so senders fetch the MTA-STS policy again only once the VM serves it, and deletes the records of each alias domain the settings no longer name.
 
 It also deploys `infrastructure.yaml` with `BUILD_INSTANCE_TYPE`, `TEST_INSTANCE_TYPE`, and `PUBLISHER_INSTANCE_TYPE`, points the build and test instances at the newest Fedora cloud AMI of `BUILD_FEDORA_RELEASE`, puts the key policy on each signing key whose policy differs, and makes the RPM cache key and the builder key while no key carries its alias. The next build uses that key while the VM keeps running. It names and refuses a changed `DOMAIN`, `MAIL_USER`, `VM_INSTANCE_TYPE`, `VM_BOOT_VOLUME_SIZE`, or resource name, and a missing Secure Boot, PCR, or image key, which only a new VM takes (see [Reprovisioning](reprovisioning.md)). It looks for those three keys before it changes any key policy. A rerun with unchanged settings changes nothing.
 
@@ -39,7 +39,7 @@ Export your public key in binary form into this repository, commit it, and push 
 mkdir -p etc/solomail && gpg --export --output etc/solomail/pgp-public-key.gpg <address>
 ```
 
-Once the VM has installed the release that holds the key, run `./vm-resources apply-settings`, which writes the A and CAA records of `openpgpkey.<DOMAIN>`. SoloMail then serves the key through [Web Key Directory](https://datatracker.ietf.org/doc/draft-koch-openpgp-webkey-service/), and Caddy proxies `openpgpkey.<DOMAIN>` to it under a certificate of its own, so a mail client such as Thunderbird finds the key from your address. The key needs a user ID with that address, at `<DOMAIN>`. SoloMail refuses a secret key and an armored file.
+Once the VM has installed the release that holds the key, run `./vm-resources apply-settings`, which writes the A and CAA records of `openpgpkey.<DOMAIN>`. SoloMail then serves the key through [Web Key Directory](https://datatracker.ietf.org/doc/draft-koch-openpgp-webkey-service/), and httpsd proxies `openpgpkey.<DOMAIN>` to it under a certificate of its own, so a mail client such as Thunderbird finds the key from your address. The key needs a user ID with that address, at `<DOMAIN>`. SoloMail refuses a secret key and an armored file.
 
 The key is optional, and mail works the same without it. To stop publishing it, remove the file with `git rm`, push, and run `./vm-resources apply-settings` again, which deletes the records.
 

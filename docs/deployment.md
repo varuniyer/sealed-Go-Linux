@@ -1,6 +1,6 @@
 # Deployment & Configuration
 
-Under `/sealed-go-linux-vm/` in Parameter Store, `./vm-resources provision` records the primary domain, website and mail alias domains, ACME email address, MTA-STS mode and maximum age, mail user, DKIM selector and public key, relay username and host, and deSEC token ID. It sends the secrets in the encrypted `pending-secrets` parameter: the hashes of the mail password, the DAVid password, and Diskey's administrative password, the server's half of the keys of Diskey's port for jobs, the DKIM private key, the relay password, the VM's deSEC token, the Tailscale auth key, and a boot request token. The command removes `pending-secrets` once the VM has stored it (see [Verify the First Boot](#4-verify-the-first-boot) and [Secret Handling](hardening.md#secrets)).
+Under `/sealed-go-linux-vm/` in Parameter Store, `./vm-resources provision` records the primary domain, website and mail alias domains, MTA-STS mode and maximum age, mail user, DKIM selector and public key, relay username and host, and deSEC token ID. It sends the secrets in the encrypted `pending-secrets` parameter: the hashes of the mail password, the DAVid password, and Diskey's administrative password, the server's half of the keys of Diskey's port for jobs, the DKIM private key, the relay password, the VM's deSEC token, the Tailscale auth key, and a boot request token. The command removes `pending-secrets` once the VM has stored it (see [Verify the First Boot](#4-verify-the-first-boot) and [Secret Handling](hardening.md#secrets)).
 
 ## 1. Prepare the Machine, Accounts, and Settings
 
@@ -36,8 +36,7 @@ Then edit these settings in `settings.toml`:
 - `TEST_INSTANCE_TYPE` sets the Graviton instance type of the test instances (see [Tests](architecture.md)).
 - `PUBLISHER_INSTANCE_TYPE` sets the Graviton instance type of the publisher instances, which boot the same AMI as the build instances.
 - `BUILD_INSTANCE_TYPE` and `BUILD_FEDORA_RELEASE` set the Graviton instance type of the build instances and the Fedora release whose newest arm64 cloud AMI they boot.
-- `DOMAIN` is the primary domain, which Caddy serves and SoloMail receives mail for, and it fills `{$DOMAIN}` in the Caddyfile.
-- `ACME_EMAIL` is the email address for Caddy's ACME account.
+- `DOMAIN` is the primary domain, which httpsd serves and SoloMail receives mail for.
 - `WEBSITE_ALIAS_DOMAINS` lists at least one domain that permanently redirects to the same path on `https://<DOMAIN>`. Each redirect carries the site's HSTS header, which covers subdomains, so a browser that visited one of these domains refuses plain HTTP for its subdomains for a year.
 - `MAIL_USER` is the local part of the one mailbox, which also takes every other address at the mail domains. It is also DAVid's user name.
 - `MAIL_ALIAS_DOMAINS` lists the domains, possibly none, whose mail SoloMail delivers to the same mailbox as `<DOMAIN>`'s.
@@ -54,7 +53,7 @@ Then edit these settings in `settings.toml`:
 - `REPOSITORY` is the name of this repository's CodeCommit repository.
 - `GITHUB_REPOSITORY` is the GitHub repository, as `<owner>/<name>`, on which each build publishes its release (see [GitHub Releases](architecture.md)).
 
-Write `DOMAIN` and each alias domain as two or more labels of ASCII letters, digits, and inner hyphens, separated by dots. Write internationalized labels in their `xn--` form. Write `ACME_EMAIL` as an address at such a name whose local part holds only ASCII letters, digits, and the characters `._+-`. The VM's boot stops on any other form (see [Parameter Checks](hardening.md#secrets)).
+Write `DOMAIN` and each alias domain as two or more labels of ASCII letters, digits, and inner hyphens, separated by dots. Write internationalized labels in their `xn--` form. The VM's boot stops on any other form (see [Parameter Checks](hardening.md#secrets)).
 
 `./vm-resources apply-settings` applies the settings a running deployment can take (see [How do I change a setting?](faq.md#how-do-i-change-a-setting)), and every other setting takes a new VM (see [Reprovisioning](reprovisioning.md)).
 
@@ -111,12 +110,12 @@ KMS creates each of the four keys whose alias is missing: `alias/sealed-go-linux
 Every run sets these records through deSEC's API before it creates the VM, and writes only the ones whose values differ. Each write replaces the whole record list of its name and type, so no stale value stays beside a new one. An SPF write replaces only the `v=spf1` value of its TXT set, which keeps its other values, such as site verifications.
 - The A records of `<DOMAIN>`, `mail.<DOMAIN>`, `mta-sts.<DOMAIN>`, every `WEBSITE_ALIAS_DOMAINS` domain, and `mta-sts.` under every `MAIL_ALIAS_DOMAINS` domain hold the `sealed-go-linux-ip` address.
 - A PGP public key in the repository adds records of its own (see [How do I publish my PGP key?](faq.md#how-do-i-publish-my-pgp-key)).
-- CAA records let only Let's Encrypt issue certificates for those names, through the HTTP-01 and TLS-ALPN-01 challenges that Caddy answers, and for `mail.<DOMAIN>` through the DNS-01 challenges that SoloMail answers.
+- CAA records let only Let's Encrypt issue certificates for those names, through the HTTP-01 challenge that httpsd answers, and for `mail.<DOMAIN>` through the DNS-01 challenges that SoloMail answers.
 - `<DOMAIN>` and every `MAIL_ALIAS_DOMAINS` domain each get an MX record naming `mail.<DOMAIN>`.
 - `<DOMAIN>` gets the DKIM key's public half at `mail._domainkey.<DOMAIN>` and the SPF value `v=spf1 include:amazonses.com -all`, which names SES's servers as the domain's only senders.
 - Every `MAIL_ALIAS_DOMAINS` domain gets `v=spf1 -all`, so it receives mail and authorizes no sender.
 - Every `WEBSITE_ALIAS_DOMAINS` domain outside `MAIL_ALIAS_DOMAINS` gets a null MX and `v=spf1 -all`, so it refuses mail and authorizes no sender.
-- `<DOMAIN>` and every `MAIL_ALIAS_DOMAINS` domain each get an `_mta-sts` TXT record whose id hashes the MTA-STS policy that `MTA_STS_MODE` and `MTA_STS_MAX_AGE` define, so senders fetch the policy again whenever it changes. Caddy serves the policy under every `mta-sts.` name, and its `mx` line names `mail.<DOMAIN>`.
+- `<DOMAIN>` and every `MAIL_ALIAS_DOMAINS` domain each get an `_mta-sts` TXT record whose id hashes the MTA-STS policy that `MTA_STS_MODE` and `MTA_STS_MAX_AGE` define, so senders fetch the policy again whenever it changes. httpsd serves the policy under every `mta-sts.` name, and its `mx` line names `mail.<DOMAIN>`.
 - The command deletes the `_25._tcp.mail.<DOMAIN>` TLSA record, because the new VM's SoloMail makes a new certificate key.
 
 SoloMail obtains its certificate for `mail.<DOMAIN>` from Let's Encrypt through DNS-01 and publishes the `_25._tcp.mail.<DOMAIN>` TLSA record of that certificate's key for DANE. It writes both through a deSEC token named `solomail`, which `provision` creates with the token-management token and sends through `pending-secrets`. The token's policies deny every record but the TXT set at `_acme-challenge.mail.<DOMAIN>` and the TLSA set at `_25._tcp.mail.<DOMAIN>`, and deSEC accepts it only from the `sealed-go-linux-ip` address. Parameter Store records the token's ID, and a run makes a new token when Parameter Store records no ID, deSEC lacks that token, or the token's policies or address differ.
