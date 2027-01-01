@@ -111,7 +111,7 @@ func (b *build) publishReleaseOfBuild() error {
 		return errors.New("ca-certificates.crt must start with its module and version")
 	}
 	var dependencies strings.Builder
-	for _, dependency := range [][2]string{{"Go", b.goVersion}, {"Caddy", b.caddyTag}, {"Tailscale", strings.SplitN(tailscaleVersion, "\n", 2)[0]},
+	for _, dependency := range [][2]string{{"Go", b.goVersion}, {"Tailscale", strings.SplitN(tailscaleVersion, "\n", 2)[0]},
 		{"Linux", b.newest.kernel}, {"refpolicy", b.newest.refpolicy}, {"SELinux", b.newest.selinux}, {"CA-certificates", certificatesVersion}} {
 		dependencies.WriteString("dependency " + dependency[0] + " " + dependency[1] + "\n")
 	}

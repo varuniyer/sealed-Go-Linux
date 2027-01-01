@@ -32,12 +32,12 @@ const (
 
 // build holds what the steps of one build share.
 type build struct {
-	settings                             map[string]string
-	releaseBucket, rpmBucket, logBucket  string
-	releaseTestBucket, builderBucket     string
-	buildRun, instanceID                 string
-	goVersion, caddyTag, websiteVersions string
-	newest                               versions
+	settings                            map[string]string
+	releaseBucket, rpmBucket, logBucket string
+	releaseTestBucket, builderBucket    string
+	buildRun, instanceID                string
+	goVersion, websiteVersions          string
+	newest                              versions
 }
 
 // key returns the KMS key alias of the setting.

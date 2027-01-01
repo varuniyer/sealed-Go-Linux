@@ -1,26 +1,17 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"commands"
 	"commands/buildstage"
-	"commands/fetch"
 	"commands/sources"
 )
 
-// The compiles of the projects and of Caddy fill these directories.
-const (
-	projectBinaries = "project-binaries"
-	caddyBinary     = "caddy-binary"
-)
-
-const caddyRepository = "caddyserver/caddy"
+const projectBinaries = "project-binaries"
 
 func stage(arguments ...string) error {
 	return run(buildstage.CommandLine(append([]string{"-source-builder", builderTree}, arguments...)...)...)
@@ -40,21 +31,16 @@ func commandSources(directories ...string) []string {
 	return files
 }
 
-// gpgvSources returns the Go files of signed-go-build's gpgv package in the build context, which checks the
-// signatures of the kernel's sources and of Caddy's Go.
-func gpgvSources() []string {
-	files, _ := filepath.Glob("signed-go-build/gpgv/*.go")
-	return files
-}
-
 // buildKernel restores or builds the kernel's tree, from kernel.org's release that the kernel stage checks under a
 // stable maintainer's signature, with kernel.org's LLVM, whose signature the kernel-toolchain stage checks.
 func (b *build) buildKernel(rpmCache *cache) error {
 	if err := os.Mkdir(kernelTreeDirectory, 0o755); err != nil {
 		return err
 	}
+	// signed-go-build's gpgv package checks the signatures of the kernel's sources.
+	gpgvSources, _ := filepath.Glob("signed-go-build/gpgv/*.go")
 	keyHash, err := fileHash(b.newest.kernel+"\n"+b.newest.llvm+"\n",
-		slices.Concat(commandSources("build-kernel", "fetch-llvm", "kconfig", "signed", "fetch", "execute"), gpgvSources(),
+		slices.Concat(commandSources("build-kernel", "fetch-llvm", "kconfig", "signed", "fetch", "execute"), gpgvSources,
 			[]string{"kernel/config-fragment", "signing-keys/linux.asc", "signing-keys/llvm.asc"})...)
 	if err != nil {
 		return err
@@ -70,31 +56,12 @@ func (b *build) buildKernel(rpmCache *cache) error {
 	return rpmCache.store(entry, kernelTreeDirectory)
 }
 
-// compileProgram leaves the entry's members in destination, and the bucket holding the entry.
-func (c *cache) compileProgram(entry, target, buildDirectory, destination string, members []string, arguments ...string) error {
-	if c.has(entry) {
-		return c.restore(entry, destination, members...)
-	}
-	if err := stage(append([]string{"-output", "/build:" + buildDirectory}, append(arguments, target)...)...); err != nil {
-		return err
-	}
-	if err := c.store(entry, buildDirectory); err != nil {
-		return err
-	}
-	if buildDirectory == destination {
-		return nil
-	}
-	return run("cp", "-a", buildDirectory+"/.", destination)
-}
-
-// compilePrograms fills project-binaries/ with each project's programs, and caddy-binary/ with Caddy and its
-// system call list. A project's key hashes its commit, the library projects' and signed-go-build's commits, the Go
-// release, and compile-projects' sources, because go.sum pins every other module that a program holds.
+// compilePrograms fills project-binaries/ with each project's programs, and leaves the bucket holding each project's
+// entry. A project's key hashes its commit, the library projects' and signed-go-build's commits, the Go release, and
+// compile-projects' sources, because go.sum pins every other module that a program holds.
 func (b *build) compilePrograms(rpmCache *cache) error {
-	for _, directory := range []string{projectBinaries, caddyBinary} {
-		if err := os.Mkdir(directory, 0o755); err != nil {
-			return err
-		}
+	if err := os.Mkdir(projectBinaries, 0o755); err != nil {
+		return err
 	}
 	compileHash, err := fileHash("", append(commandSources("compile-projects", "execute"), "commands/programs.go")...)
 	if err != nil {
@@ -134,35 +101,22 @@ func (b *build) compilePrograms(rpmCache *cache) error {
 		for _, program := range commands.ExtraPrograms(project) {
 			members = append(members, "./"+program)
 		}
-		if err := rpmCache.compileProgram("go/"+project+"/"+keyHash+".tar", "projects-compile", "project-builds/"+project, projectBinaries,
-			members, "project="+project); err != nil {
+		entry, buildDirectory := "go/"+project+"/"+keyHash+".tar", "project-builds/"+project
+		if rpmCache.has(entry) {
+			if err := rpmCache.restore(entry, projectBinaries, members...); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := stage("-output", "/build:"+buildDirectory, "project="+project, "projects-compile"); err != nil {
+			return err
+		}
+		if err := rpmCache.store(entry, buildDirectory); err != nil {
+			return err
+		}
+		if err := run("cp", "-a", buildDirectory+"/.", projectBinaries); err != nil {
 			return err
 		}
 	}
-	// Caddy's release tag fixes its source and the Go release that compile-caddy takes, so the tag, the compile's files,
-	// and the generator that derives its system call filter make its key.
-	latest, err := fetch.Text("https://api.github.com/repos/" + caddyRepository + "/releases/latest")
-	if err != nil {
-		return err
-	}
-	tag, ok := commands.MemberText(latest, "tag_name")
-	if !ok {
-		return errors.New("GitHub's answer names no latest release of Caddy")
-	}
-	b.caddyTag = strings.TrimSpace(tag)
-	tagObject, err := capture("git", "ls-remote", "https://github.com/"+caddyRepository, "refs/tags/"+b.caddyTag)
-	if err != nil {
-		return err
-	}
-	generatorTree, err := capture("git", "-C", projectSourcesDirectory+"/confined", "rev-parse", "HEAD:generator")
-	if err != nil {
-		return err
-	}
-	fmt.Println("Caddy's tag object is", tagObject, "and the generator's tree is", generatorTree)
-	keyHash, err := fileHash(tagObject+" "+generatorTree+"\n", slices.Concat(commandSources("compile-caddy", "golang", "signed", "fetch", "execute"), gpgvSources(), []string{"caddy/allowed_signers", "google-linux-signing-key.pub"})...)
-	if err != nil {
-		return err
-	}
-	return rpmCache.compileProgram("go/caddy/"+keyHash+".tar", "caddy-compile", caddyBinary, caddyBinary,
-		[]string{"./caddy", "./caddy-system-calls.list"}, "caddy_tag="+b.caddyTag)
+	return nil
 }

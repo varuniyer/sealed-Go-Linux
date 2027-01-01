@@ -60,25 +60,21 @@ func FetchNewestGo() (string, error) {
 	return version, err
 }
 
-// File downloads the URL's content to destination.
-func File(url, destination string) error {
-	return get(url, func(body io.Reader) error {
-		file, err := os.Create(destination)
-		if err != nil {
-			return err
-		}
-		_, err = io.Copy(file, body)
-		if closeError := file.Close(); err == nil {
-			err = closeError
-		}
-		return err
-	})
-}
-
 // ToDirectory downloads each URL's content to the file of the URL's last element in directory.
 func ToDirectory(directory string, urls ...string) error {
 	for _, url := range urls {
-		if err := File(url, filepath.Join(directory, path.Base(url))); err != nil {
+		err := get(url, func(body io.Reader) error {
+			file, err := os.Create(filepath.Join(directory, path.Base(url)))
+			if err != nil {
+				return err
+			}
+			_, err = io.Copy(file, body)
+			if closeError := file.Close(); err == nil {
+				err = closeError
+			}
+			return err
+		})
+		if err != nil {
 			return err
 		}
 	}

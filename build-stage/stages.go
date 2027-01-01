@@ -119,8 +119,8 @@ var commandsCompile = declare(&stage{name: "commands-compile", steps: func(r *st
 	r.disconnected = true
 	r.run("go", "vet", "./...")
 	r.run("go", "test", "./...")
-	r.run("go", "build", "-trimpath", "-o", "/usr/local/bin/", "./build-kernel", "./build-site", "./compile-caddy",
-		"./compile-projects", "./compile-selinux-policy", "./fetch-llvm", "./fetch-tailscale-release",
+	r.run("go", "build", "-trimpath", "-o", "/usr/local/bin/", "./build-kernel", "./build-site", "./compile-projects",
+		"./compile-selinux-policy", "./fetch-llvm", "./fetch-tailscale-release",
 		"./generate-confined-configuration", "./make-image-data", "./vm-setup", "./boot-configuration", "./link-phc",
 		"./tailscale-up", "./wait-for-default-route")
 }})
@@ -163,16 +163,6 @@ var _ = declare(&stage{name: "site-compile", steps: func(r *stageRoot) {
 	r.run("go", "install", "github.com/gohugoio/hugo@latest")
 	r.changeDirectory("/website")
 	r.run("build-site", "/signing-keys/texlive.asc", "/site")
-}})
-
-var _ = declare(&stage{name: "caddy-compile", argumentNames: []string{"caddy_tag"}, steps: func(r *stageRoot) {
-	r.from(sourceBuilder)
-	// compile-caddy runs the release's Go from /go-release.
-	r.copyFrom(goRelease, "/go-release", "/go")
-	r.copy("/confined-generator/", "project-sources/confined/generator/")
-	r.copyFrom(commandsCompile, "/usr/local/bin/", "/usr/local/bin/compile-caddy")
-	r.copy("/", "google-linux-signing-key.pub", "caddy/allowed_signers")
-	r.run("compile-caddy")
 }})
 
 var kernelToolchain = declare(&stage{name: "kernel-toolchain", argumentNames: []string{"llvm_version"}, steps: func(r *stageRoot) {
@@ -239,7 +229,6 @@ var confinedConfiguration = declare(&stage{name: "confined-configuration", steps
 	r.copySignedGoBuildPackages("/sources/project-sources/signed-go-build/", "sigv4")
 	r.copy("/sources/commands/", "commands/")
 	r.copySignedGoBuildPackages("/signed-go-build/", "sigv4")
-	r.copy("/sources/caddy-binary/", "caddy-binary/caddy-system-calls.list")
 	r.copy("/sources/", "confined.toml", "settings.toml")
 	r.copyFrom(commandsCompile, "/usr/local/bin/", "/usr/local/bin/generate-confined-configuration")
 	r.run("generate-confined-configuration")
