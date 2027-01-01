@@ -84,6 +84,7 @@ func fixedStackParameters(s settings.Settings) []fixedStackParameter {
 		{parameter: "Dns01CertificatesRepository", setting: "DNS_01_CERTIFICATES_REPOSITORY", value: s.DNS01CertificatesRepository},
 		{parameter: "ErofsVerityImageRepository", setting: "EROFS_VERITY_IMAGE_REPOSITORY", value: s.ErofsVerityImageRepository},
 		{parameter: "GoCiChecksRepository", setting: "GO_CI_CHECKS_REPOSITORY", value: s.GoCIChecksRepository},
+		{parameter: "HttpsdRepository", setting: "HTTPSD_REPOSITORY", value: s.HttpsdRepository},
 		{parameter: "ImageKey", setting: "IMAGE_KEY", value: s.ImageKey},
 		{parameter: "Pbkdf2PasswordsRepository", setting: "PBKDF2_PASSWORDS_REPOSITORY", value: s.PBKDF2PasswordsRepository},
 		{parameter: "PcrKey", setting: "PCR_KEY", value: s.PCRKey},

@@ -35,6 +35,7 @@ type Settings struct {
 	PHCClockSyncRepository                    string
 	ErofsVerityImageRepository                string
 	TCPairRepository                          string
+	HttpsdRepository                          string
 	DNS01CertificatesRepository               string
 	GoCIChecksRepository                      string
 	PBKDF2PasswordsRepository                 string
@@ -71,7 +72,7 @@ type Settings struct {
 
 // CodeCommitRepositories returns the names of the CodeCommit repositories whose main each build clones.
 func (s Settings) CodeCommitRepositories() []string {
-	return []string{s.Repository, s.WebsiteRepository, s.ConfinedRepository, s.DavidRepository, s.SolomailRepository, s.DiskeyRepository, s.PHCClockSyncRepository, s.ErofsVerityImageRepository, s.TCPairRepository, s.DNS01CertificatesRepository, s.GoCIChecksRepository, s.PBKDF2PasswordsRepository, s.TOMLToJSONRepository, s.SignedGoBuildRepository}
+	return []string{s.Repository, s.WebsiteRepository, s.ConfinedRepository, s.DavidRepository, s.SolomailRepository, s.DiskeyRepository, s.PHCClockSyncRepository, s.ErofsVerityImageRepository, s.TCPairRepository, s.HttpsdRepository, s.DNS01CertificatesRepository, s.GoCIChecksRepository, s.PBKDF2PasswordsRepository, s.TOMLToJSONRepository, s.SignedGoBuildRepository}
 }
 
 // jsonType names the type of the JSON value that starts with c.
@@ -246,6 +247,8 @@ func Load(path string) (Settings, string) {
 			settings.ErofsVerityImageRepository, failure = readText(content, at, key)
 		case "TCPAIR_REPOSITORY":
 			settings.TCPairRepository, failure = readText(content, at, key)
+		case "HTTPSD_REPOSITORY":
+			settings.HttpsdRepository, failure = readText(content, at, key)
 		case "DNS_01_CERTIFICATES_REPOSITORY":
 			settings.DNS01CertificatesRepository, failure = readText(content, at, key)
 		case "GO_CI_CHECKS_REPOSITORY":
@@ -339,6 +342,7 @@ func Load(path string) (Settings, string) {
 		textFailure("PHC_CLOCK_SYNC_REPOSITORY", settings.PHCClockSyncRepository),
 		textFailure("EROFS_VERITY_IMAGE_REPOSITORY", settings.ErofsVerityImageRepository),
 		textFailure("TCPAIR_REPOSITORY", settings.TCPairRepository),
+		textFailure("HTTPSD_REPOSITORY", settings.HttpsdRepository),
 		textFailure("DNS_01_CERTIFICATES_REPOSITORY", settings.DNS01CertificatesRepository),
 		textFailure("GO_CI_CHECKS_REPOSITORY", settings.GoCIChecksRepository),
 		textFailure("PBKDF2_PASSWORDS_REPOSITORY", settings.PBKDF2PasswordsRepository),
