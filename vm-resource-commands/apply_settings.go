@@ -151,7 +151,7 @@ func (env environment) applySettings() string {
 	stored.publishesPGPKey = true
 	stored.websiteAliasDomains = commands.SplitDomains(valueOrEmpty(existing, parameters.WebsiteAliasDomains))
 	stored.mailAliasDomains = commands.SplitDomains(valueOrEmpty(existing, parameters.MailAliasDomains))
-	tokenManagementToken, failure := prompt.ReadSecret("deSEC token-management token")
+	tokenManagementToken, failure := prompt.ReadDesecToken()
 	if failure != "" {
 		return failure
 	}

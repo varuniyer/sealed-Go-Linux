@@ -165,11 +165,11 @@ func (env environment) provision() string {
 	if failure != "" {
 		return failure
 	}
-	authKey, failure := prompt.ReadSecret("Tailscale one-time auth key")
+	authKey, failure := prompt.ReadTailscaleKey("Tailscale one-time auth key")
 	if failure != "" {
 		return failure
 	}
-	tokenManagementToken, failure := prompt.ReadSecret("deSEC token-management token")
+	tokenManagementToken, failure := prompt.ReadDesecToken()
 	if failure != "" {
 		return failure
 	}

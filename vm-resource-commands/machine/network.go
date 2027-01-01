@@ -19,6 +19,9 @@ var mailAnswer func(host string, user string, password string) bool
 // davidAnswer answers each DavidAccepts in place of DAVid once UseDavid installs it.
 var davidAnswer func(host string, user string, password string) bool
 
+// tailnetNameAnswer answers each TailnetName in place of MagicDNS once UseTailnetNames installs it.
+var tailnetNameAnswer func(host string) string
+
 // Tailscale gives each node an address from these ranges.
 var tailnetRanges = []netip.Prefix{netip.MustParsePrefix("100.64.0.0/10"), netip.MustParsePrefix("fd7a:115c:a1e0::/48")}
 
@@ -40,6 +43,22 @@ func tailnetServer(ctx context.Context, host string) (string, netip.Addr, string
 		return "", netip.Addr{}, unresolved
 	}
 	return name, address, ""
+}
+
+// TailnetName returns the ts.net name that host has in this machine's tailnet.
+func TailnetName(host string) (string, string) {
+	if tailnetNameAnswer != nil {
+		return tailnetNameAnswer(host), ""
+	}
+	ctx, cancel := context.WithTimeout(signalContext, 30*time.Second)
+	defer cancel()
+	name, _, failure := tailnetServer(ctx, host)
+	return name, failure
+}
+
+// UseTailnetNames has answer return each name that TailnetName would resolve through MagicDNS.
+func UseTailnetNames(answer func(host string) string) {
+	tailnetNameAnswer = answer
 }
 
 // MailAccepts reports whether the IMAP server named host in this machine's tailnet accepts

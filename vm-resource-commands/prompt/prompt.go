@@ -40,6 +40,18 @@ func ReadSecret(label string) (string, string) {
 	return readLine(label, false, false)
 }
 
+// ReadDesecToken prints the URL of the page that creates deSEC tokens, and then returns the token typed without echo.
+func ReadDesecToken() (string, string) {
+	machine.WriteTerminal("Create a deSEC token-management token at https://desec.io/tokens")
+	return ReadSecret("deSEC token-management token")
+}
+
+// ReadTailscaleKey prints the URL of the page that generates auth keys, and then returns the key typed without echo.
+func ReadTailscaleKey(label string) (string, string) {
+	machine.WriteTerminal("Generate a Tailscale auth key at https://login.tailscale.com/admin/settings/keys")
+	return ReadSecret(label)
+}
+
 // ReadPassword returns a password typed without echo, which holds printable ASCII alone.
 func ReadPassword(label string) (string, string) {
 	return readLine(label, false, true)

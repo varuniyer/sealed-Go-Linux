@@ -1,5 +1,5 @@
 // Package machine holds the calls of vm-resources that reach outside the program: files, the
-// terminal, the clock, cryptographic primitives, the network, and AWS.
+// terminal, the clock, cryptographic primitives, the network, git, and AWS.
 package machine
 
 import (

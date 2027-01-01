@@ -66,9 +66,9 @@ func TestRunReservesTheAddressOnce(t *testing.T) {
 	}
 }
 
-func TestRunPrintsTheRegion(t *testing.T) {
-	account := newFakeAccount(t)
-	useRunAccount(t, account)
+// runForOutput runs a command and returns its status and what it printed on standard output.
+func runForOutput(t *testing.T, command string) (int, string) {
+	t.Helper()
 	stdout, err := os.CreateTemp(t.TempDir(), "stdout")
 	if err != nil {
 		t.Fatal(err)
@@ -76,13 +76,67 @@ func TestRunPrintsTheRegion(t *testing.T) {
 	original := os.Stdout
 	os.Stdout = stdout
 	t.Cleanup(func() { os.Stdout = original; stdout.Close() })
-	status := Run([]string{"region"})
+	status := Run([]string{command})
 	printed, err := os.ReadFile(stdout.Name())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if status != 0 || string(printed) != "us-east-2\n" || len(account.aws.Calls) != 0 {
+	return status, string(printed)
+}
+
+func TestRunPrintsTheRegion(t *testing.T) {
+	account := newFakeAccount(t)
+	useRunAccount(t, account)
+	status, printed := runForOutput(t, "region")
+	if status != 0 || printed != "us-east-2\n" || len(account.aws.Calls) != 0 {
 		t.Errorf("region returned %d, printed %q, and called AWS %v", status, printed, account.aws.Calls)
+	}
+}
+
+func TestRunPrintsEachServicesAddress(t *testing.T) {
+	account := newFakeAccount(t)
+	useRunAccount(t, account)
+	machine.UseTailnetNames(func(host string) string { return host + ".example.ts.net" })
+	t.Cleanup(func() { machine.UseTailnetNames(nil) })
+	status, printed := runForOutput(t, "service-addresses")
+	if status != 0 ||
+		!slices.EqualFunc(strings.Split(strings.TrimSpace(printed), "\n"), []string{"solomail.example.ts.net:993", "solomail.example.ts.net:465", "https://solomail.example.ts.net/", "https://david.example.ts.net/", "https://david.example.ts.net/files", "diskey.example.ts.net:7001"}, strings.HasSuffix) {
+		t.Errorf("service-addresses returned %d and printed %q", status, printed)
+	}
+}
+
+func TestRunSetsThePushURLsOfEachCheckoutOnce(t *testing.T) {
+	account := newFakeAccount(t)
+	useRunAccount(t, account)
+	git := func(checkout string, arguments ...string) string {
+		output, failure := machine.Git(checkout, arguments...)
+		if failure != "" {
+			t.Fatal(failure)
+		}
+		return output
+	}
+	// The command reaches the checkouts beside the one it runs in, so the test runs it one directory down.
+	for _, name := range []string{"this", account.settings.DavidRepository} {
+		git(".", "init", "-q", name)
+		git(name, "remote", "add", "origin", "git@github.com:o/"+name+".git")
+	}
+	if err := os.Rename("settings.toml", "this/settings.toml"); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir("this")
+	for range 2 {
+		if status := Run([]string{"set-push-urls"}); status != 0 {
+			t.Fatalf("set-push-urls returned %d", status)
+		}
+		for checkout, names := range map[string][2]string{".": {"this", account.settings.Repository}, "../" + account.settings.DavidRepository: {account.settings.DavidRepository, account.settings.DavidRepository}} {
+			codeCommitEndpoint := "https://git-codecommit.us-east-2.amazonaws.com"
+			if urls := git(checkout, "remote", "get-url", "--push", "--all", "origin"); urls != "git@github.com:o/"+names[0]+".git\n"+codeCommitEndpoint+"/v1/repos/"+names[1] {
+				t.Errorf("%s pushes to %q", checkout, urls)
+			}
+			if helper := git(checkout, "config", "--local", "credential."+codeCommitEndpoint+".helper"); helper != "!aws codecommit credential-helper $@" || git(checkout, "config", "--local", "credential."+codeCommitEndpoint+".UseHttpPath") != "true" {
+				t.Errorf("%s takes the credential helper %q", checkout, helper)
+			}
+		}
 	}
 }
 

@@ -32,11 +32,7 @@ You need an AWS account, a domain on deSEC, and a Tailscale tailnet with MagicDN
 4. Create this repository's, the website's, the eleven projects', and signed-go-build's CodeCommit repositories and push `main` to each. The commands below push this repository, and [Deployment & Configuration](docs/deployment.md#1-prepare-the-machine-accounts-and-settings) covers the other thirteen:
    ```bash
    ./vm-resources create-codecommit-repositories
-   git config credential.https://git-codecommit.<REGION>.amazonaws.com.helper '!aws codecommit credential-helper $@'
-   git config credential.https://git-codecommit.<REGION>.amazonaws.com.UseHttpPath true
-   origin_url=$(git remote get-url origin)
-   git remote set-url --add --push origin "$origin_url"
-   git remote set-url --add --push origin https://git-codecommit.<REGION>.amazonaws.com/v1/repos/sealed-Go-Linux
+   ./vm-resources set-push-urls
    git push origin main
    ```
 5. Create the keys and the stack. The first `provision` starts a publisher instance, which publishes the first builder, and stops. Go on once Parameter Store holds the builder's digest:

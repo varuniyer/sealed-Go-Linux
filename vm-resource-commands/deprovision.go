@@ -105,7 +105,7 @@ func (env environment) deprovision() string {
 	if confirmation != s.Repository {
 		return "the confirmation differs, so deprovision changed nothing"
 	}
-	tokenManagementToken, failure := prompt.ReadSecret("deSEC token-management token")
+	tokenManagementToken, failure := prompt.ReadDesecToken()
 	if failure != "" {
 		return failure
 	}

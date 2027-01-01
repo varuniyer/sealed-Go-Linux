@@ -3,12 +3,15 @@
 package resources
 
 import (
+	"slices"
 	"strconv"
+	"strings"
 	"vm-resources/awsconfig"
 	"vm-resources/desec"
 	"vm-resources/machine"
 	"vm-resources/parameters"
 	"vm-resources/prompt"
+	"vm-resources/settings"
 )
 
 // command is one command's name, the usage of its arguments, what it does, and the function that runs it
@@ -113,7 +116,7 @@ var commandTable = []command{
 			}
 			machine.Log("create-ses-identity set the MAIL FROM domain of " + domain + " to " + mailFromDomain + ".")
 		}
-		tokenManagementToken, failure := prompt.ReadSecret("deSEC token-management token")
+		tokenManagementToken, failure := prompt.ReadDesecToken()
 		if failure != "" {
 			return failure
 		}
@@ -240,16 +243,72 @@ var commandTable = []command{
 		machine.Log("reserve-address allocated " + publicIP + " as " + addressName + ".")
 		return ""
 	}},
+	{name: "service-addresses", summary: "Print the address of each service that answers this machine's tailnet", run: func(arguments []string) string {
+		if len(arguments) > 0 {
+			return noArgumentsFailure
+		}
+		names := map[string]string{}
+		for _, host := range []string{"solomail", "david", "diskey"} {
+			name, failure := machine.TailnetName(host)
+			if failure != "" {
+				return failure
+			}
+			names[host] = name
+		}
+		machine.WriteStdout("IMAP                    " + names["solomail"] + ":993\n" +
+			"Submission              " + names["solomail"] + ":465\n" +
+			"Mail reports            https://" + names["solomail"] + "/\n" +
+			"Calendars and contacts  https://" + names["david"] + "/\n" +
+			"Files                   https://" + names["david"] + "/files\n" +
+			"Diskey                  " + names["diskey"] + ":7001\n")
+		return ""
+	}},
+	{name: "set-push-urls", summary: "Have git push in this checkout and in those beside it reach GitHub and CodeCommit", run: func(arguments []string) string {
+		if len(arguments) > 0 {
+			return noArgumentsFailure
+		}
+		deploymentSettings, failure := settings.Load("settings.toml")
+		if failure != "" {
+			return failure
+		}
+		codeCommitEndpoint := "https://git-codecommit." + deploymentSettings.Region + ".amazonaws.com"
+		for _, repository := range deploymentSettings.CodeCommitRepositories() {
+			checkout := "../" + repository
+			if repository == deploymentSettings.Repository {
+				checkout = "."
+			}
+			listed, failure := machine.Git(checkout, "remote", "get-url", "--push", "--all", "origin")
+			if failure != "" {
+				machine.Log("set-push-urls passes over " + repository + ". " + failure)
+				continue
+			}
+			gitCommands := [][]string{{"config", "credential." + codeCommitEndpoint + ".helper", "!aws codecommit credential-helper $@"}, {"config", "credential." + codeCommitEndpoint + ".UseHttpPath", "true"}}
+			codeCommitURL := codeCommitEndpoint + "/v1/repos/" + repository
+			if pushURLs := strings.Split(listed, "\n"); !slices.Contains(pushURLs, codeCommitURL) {
+				// A configured push URL replaces the fetch URL for pushes, so the fetch URL becomes a push URL too.
+				if len(pushURLs) == 1 {
+					gitCommands = append(gitCommands, []string{"remote", "set-url", "--push", "origin", pushURLs[0]})
+				}
+				gitCommands = append(gitCommands, []string{"remote", "set-url", "--add", "--push", "origin", codeCommitURL})
+			}
+			for _, gitArguments := range gitCommands {
+				if _, failure := machine.Git(checkout, gitArguments...); failure != "" {
+					return failure
+				}
+			}
+		}
+		return ""
+	}},
 	{name: "set-release-test-tailscale-key", summary: "Store the Tailscale auth key of the release test's update VM", run: noArguments(func(env environment) string {
-		return storeSecret(env.settings.BuildParameterPath, env.settings.ReleaseTestTailscaleKeyParameter, "reusable auth key of the release test's tailnet")
+		return storeTailscaleKey(env.settings.BuildParameterPath, env.settings.ReleaseTestTailscaleKeyParameter, "reusable auth key of the release test's tailnet")
 	})},
 	{name: "set-release-test-ephemeral-tailscale-key", summary: "Store the ephemeral Tailscale auth key of the release test's other nodes", run: noArguments(func(env environment) string {
-		return storeSecret(env.settings.BuildParameterPath, env.settings.ReleaseTestEphemeralTailscaleKeyParameter, "reusable, ephemeral auth key of the release test's tailnet")
+		return storeTailscaleKey(env.settings.BuildParameterPath, env.settings.ReleaseTestEphemeralTailscaleKeyParameter, "reusable, ephemeral auth key of the release test's tailnet")
 	})},
 }
 
-func storeSecret(path, key, label string) string {
-	secret, failure := prompt.ReadSecret(label)
+func storeTailscaleKey(path, key, label string) string {
+	secret, failure := prompt.ReadTailscaleKey(label)
 	if failure != "" {
 		return failure
 	}
