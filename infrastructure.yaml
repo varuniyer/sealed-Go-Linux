@@ -1095,11 +1095,13 @@ Resources:
                 Resource:
                   - !Ref BuildStateMachine
                   - !Ref PublisherStateMachine
+  # The daily runs of signed-go-build's stacks share the account's vCPU quota with the instances of these two rules. The
+  # last of those daily runs starts at 19:20 CST (20:20 CDT).
   DailyBuild:
     Type: AWS::Events::Rule
     Properties:
       Name: sealed-go-linux-build-daily
-      ScheduleExpression: cron(30 23 * * ? *)
+      ScheduleExpression: cron(0 3 * * ? *)
       Targets:
         - Id: build
           Arn: !Ref BuildStateMachine
@@ -1109,7 +1111,7 @@ Resources:
     Type: AWS::Events::Rule
     Properties:
       Name: sealed-go-linux-publisher-daily
-      ScheduleExpression: cron(30 23 * * ? *)
+      ScheduleExpression: cron(0 3 * * ? *)
       Targets:
         - Id: publisher
           Arn: !Ref PublisherStateMachine
