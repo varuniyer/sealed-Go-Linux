@@ -46,7 +46,7 @@ type deploymentNames struct {
 	publishesPGPKey     bool
 }
 
-// mtaSTSPolicy returns the policy that solomail serves, which Caddy proxies at mta-sts.<DOMAIN> and
+// mtaSTSPolicy returns the policy that solomail serves, which httpsd proxies at mta-sts.<DOMAIN> and
 // at mta-sts.<alias> for each mail alias domain. It must match solomail's text byte for byte.
 func mtaSTSPolicy(domain string, mode string, maxAge int) string {
 	return "version: STSv1\r\nmode: " + mode + "\r\nmx: " + mailNameOf(domain) + "\r\nmax_age: " + strconv.Itoa(maxAge) + "\r\n"
@@ -159,19 +159,19 @@ func rrsetsOf(names deploymentNames) []plannedRRset {
 	for i := 0; i < len(names.mailAliasDomains); i++ {
 		rrsets = appendSPF(rrsets, names.mailAliasDomains[i], "v=spf1 -all")
 	}
-	// The A records point every served name at the address before Caddy's first certificate
-	// requests. The CAA records admit Let's Encrypt alone, through the challenges that Caddy answers
+	// The A records point every served name at the address before httpsd's first certificate
+	// requests. The CAA records admit Let's Encrypt alone, through the HTTP-01 challenges that httpsd answers
 	// for its names and the DNS-01 challenges that solomail answers for mail.<DOMAIN>.
-	caddyNames := append([]string{names.domain, "mta-sts." + names.domain}, names.websiteAliasDomains...)
+	httpsdNames := append([]string{names.domain, "mta-sts." + names.domain}, names.websiteAliasDomains...)
 	for i := 0; i < len(names.mailAliasDomains); i++ {
-		caddyNames = append(caddyNames, "mta-sts."+names.mailAliasDomains[i])
+		httpsdNames = append(httpsdNames, "mta-sts."+names.mailAliasDomains[i])
 	}
 	if names.publishesPGPKey {
-		caddyNames = append(caddyNames, commands.PGPKeyNameOf(names.domain))
+		httpsdNames = append(httpsdNames, commands.PGPKeyNameOf(names.domain))
 	}
-	for i := 0; i < len(caddyNames); i++ {
-		rrsets = appendRRset(rrsets, caddyNames[i], "A", names.address)
-		rrsets = appendRRset(rrsets, caddyNames[i], "CAA", `0 issue "letsencrypt.org; validationmethods=http-01,tls-alpn-01"`)
+	for i := 0; i < len(httpsdNames); i++ {
+		rrsets = appendRRset(rrsets, httpsdNames[i], "A", names.address)
+		rrsets = appendRRset(rrsets, httpsdNames[i], "CAA", `0 issue "letsencrypt.org; validationmethods=http-01"`)
 	}
 	rrsets = appendRRset(rrsets, mailNameOf(names.domain), "A", names.address)
 	rrsets = appendRRset(rrsets, mailNameOf(names.domain), "CAA", `0 issue "letsencrypt.org; validationmethods=dns-01"`)

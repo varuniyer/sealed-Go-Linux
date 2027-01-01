@@ -55,9 +55,9 @@ func errorUnless(passed bool) error {
 	return nil
 }
 
-// The IDs are caddy's, tailscaled's, and dhcp-client's in /etc/confined.json.
+// The IDs are httpsd's, tailscaled's, and dhcp-client's in /etc/confined.json.
 const (
-	caddyID      = 2001
+	httpsdID     = 2001
 	tailscaleID  = 2005
 	dhcpClientID = 2008
 )

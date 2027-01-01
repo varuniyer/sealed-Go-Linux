@@ -148,7 +148,7 @@ func (b *build) testRelease(vmAMIName string, release int, snapshot string) (fai
 		return putParameter("pending-secrets", pending.String())
 	}
 	for key, value := range map[string]string{
-		"domain": domain, "acme-email": "release-test@" + domain, "website-alias-domains": "www." + domain, "mail-alias-domains": ",",
+		"domain": domain, "website-alias-domains": "www." + domain, "mail-alias-domains": ",",
 		"mail-user": releaseTestUser, "dkim-selector": "test", "relay-host": "relay." + domain, "relay-username": "RELEASETESTRELAYUSER",
 		"mta-sts-mode": "testing", "mta-sts-max-age": "86400",
 	} {
@@ -242,7 +242,7 @@ func (b *build) testRelease(vmAMIName string, release int, snapshot string) (fai
 		}
 		httpStatus, err := services.Redirect(address, domain)
 		if err != nil || httpStatus/100 != 3 {
-			return errors.Join(err, fmt.Errorf("caddy answered %d", httpStatus))
+			return errors.Join(err, fmt.Errorf("httpsd answered %d", httpStatus))
 		}
 		return nil
 	}

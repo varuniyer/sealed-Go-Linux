@@ -383,7 +383,7 @@ func (env environment) provision() string {
 			return failure
 		}
 		websiteAliasDomains, mailAliasDomains := aliasDomainValues(s.WebsiteAliasDomains, s.MailAliasDomains)
-		values = append(values, machine.KeyValue{Key: parameters.ACMEEmail, Value: s.ACMEEmail}, machine.KeyValue{Key: parameters.Domain, Value: s.Domain},
+		values = append(values, machine.KeyValue{Key: parameters.Domain, Value: s.Domain},
 			machine.KeyValue{Key: parameters.MailUser, Value: s.MailUser},
 			machine.KeyValue{Key: parameters.WebsiteAliasDomains, Value: websiteAliasDomains}, machine.KeyValue{Key: parameters.MailAliasDomains, Value: mailAliasDomains})
 		if _, failure := putIfChanged(path, existing, values); failure != "" {

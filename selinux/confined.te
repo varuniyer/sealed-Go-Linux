@@ -42,9 +42,9 @@ confined_service(report_server_t, report_server_exec_t)
 type solomail_t;
 type solomail_exec_t;
 confined_service(solomail_t, solomail_exec_t)
-type caddy_t;
-type caddy_exec_t;
-confined_service(caddy_t, caddy_exec_t)
+type httpsd_t;
+type httpsd_exec_t;
+confined_service(httpsd_t, httpsd_exec_t)
 type tcpair_t;
 type tcpair_exec_t;
 confined_service(tcpair_t, tcpair_exec_t)
@@ -52,25 +52,24 @@ confined_service(tcpair_t, tcpair_exec_t)
 # The directories of /var/lib hold each service's data, which confined makes for each service with owned_directories
 # and vm-setup var-directories for the others. The
 # directories of /run hold what boot-configuration and tailscale-up write for one service: its secrets, diskey's
-# certificate and key, Caddy's environment file, and tailscaled's environment file and socket.
+# certificate and key, and tailscaled's environment file and socket.
 type tailscaled_data_t;
 type diskey_data_t;
 type david_data_t;
 type report_server_data_t;
 type solomail_data_t;
-type caddy_data_t;
+type httpsd_data_t;
 type tcpair_data_t;
 type tailscaled_runtime_t;
 type tailscaled_environment_t;
 type diskey_runtime_t;
 type david_runtime_t;
 type solomail_runtime_t;
-type caddy_runtime_t;
 # These directories hold the Unix sockets that confined makes and passes to servers, and the sockets' files.
 # tailnet_runtime_t holds the sockets that tailscaled connects to, of david, solomail, report-server, and diskey,
-# and caddy_backend_runtime_t holds the socket on which solomail serves caddy the MTA-STS policy and the PGP key.
+# and httpsd_backend_runtime_t holds the socket on which solomail serves httpsd the MTA-STS policy and the PGP key.
 type tailnet_runtime_t;
-type caddy_backend_runtime_t;
+type httpsd_backend_runtime_t;
 type release_fetcher_runtime_t;
 type report_delivery_runtime_t;
 files_type(tailscaled_data_t)
@@ -78,16 +77,15 @@ files_type(diskey_data_t)
 files_type(david_data_t)
 files_type(report_server_data_t)
 files_type(solomail_data_t)
-files_type(caddy_data_t)
+files_type(httpsd_data_t)
 files_type(tcpair_data_t)
 files_runtime_file(tailscaled_runtime_t)
 files_runtime_file(tailscaled_environment_t)
 files_runtime_file(diskey_runtime_t)
 files_runtime_file(david_runtime_t)
 files_runtime_file(solomail_runtime_t)
-files_runtime_file(caddy_runtime_t)
 files_runtime_file(tailnet_runtime_t)
-files_runtime_file(caddy_backend_runtime_t)
+files_runtime_file(httpsd_backend_runtime_t)
 files_runtime_file(release_fetcher_runtime_t)
 files_runtime_file(report_delivery_runtime_t)
 
@@ -120,7 +118,7 @@ dev_read_urand(confined_service_domain)
 fs_search_cgroup_dirs(confined_service_domain)
 fs_read_cgroup_files(confined_service_domain)
 # /etc holds the time zone, the MIME types, the CA certificates, and each program's settings, among them
-# /etc/erofs-verity-image, which release-fetcher and update read, /etc/caddy, which caddy reads, and
+# /etc/erofs-verity-image, which release-fetcher and update read, /etc/httpsd.toml, which httpsd reads, and
 # /etc/solomail, which solomail reads.
 files_read_etc_files(confined_service_domain)
 miscfiles_read_localization(confined_service_domain)
@@ -135,20 +133,20 @@ files_search_runtime(confined_service_domain)
 files_search_var_lib(confined_service_domain)
 
 ########################################
-# Name resolution and network clients. release-fetcher, tailscaled, solomail, and caddy resolve names over
+# Name resolution and network clients. release-fetcher, tailscaled, solomail, and httpsd resolve names over
 # TCP and UDP port 53 and read /etc/resolv.conf and /etc/hosts. /etc/resolv.conf has a type apart from the
 # net_conf_t of /etc/hosts, so dhcp-client, which writes the resolvers, may write that one file.
 type resolver_list_t;
 files_type(resolver_list_t)
-allow { release_fetcher_t tailscaled_t solomail_t caddy_t } resolver_list_t:file read_file_perms;
+allow { release_fetcher_t tailscaled_t solomail_t httpsd_t } resolver_list_t:file read_file_perms;
 sysnet_dns_name_resolve(release_fetcher_t)
 sysnet_dns_name_resolve(tailscaled_t)
 sysnet_dns_name_resolve(solomail_t)
-sysnet_dns_name_resolve(caddy_t)
+sysnet_dns_name_resolve(httpsd_t)
 corenet_udp_bind_generic_node(release_fetcher_t)
 corenet_udp_bind_generic_node(tailscaled_t)
 corenet_udp_bind_generic_node(solomail_t)
-corenet_udp_bind_generic_node(caddy_t)
+corenet_udp_bind_generic_node(httpsd_t)
 
 ########################################
 # dhcp-client binds the packet socket that confined passes, sets its receive timeout, and sends and receives on it.
@@ -255,16 +253,15 @@ confined_read_tree(solomail_t, solomail_runtime_t)
 confined_connect_passed_socket(solomail_t, report_delivery_runtime_t)
 
 ########################################
-# caddy serves HTTP and HTTPS on sockets that confined passes, reads the site in /usr/share, its Caddyfile, and its
-# environment file in /run/caddy, keeps its certificates in /var/lib/caddy, obtains them over HTTPS, and proxies the
-# MTA-STS and Web Key Directory names to the socket of solomail in /run/caddy-backends.
-confined_serve_passed_socket(caddy_t, tcp_socket)
-files_read_usr_files(caddy_t)
-corenet_tcp_connect_http_port(caddy_t)
-allow caddy_t self:unix_stream_socket create_socket_perms;
-confined_connect_passed_socket(caddy_t, caddy_backend_runtime_t)
-confined_manage_tree(caddy_t, caddy_data_t)
-confined_read_tree(caddy_t, caddy_runtime_t)
+# httpsd serves HTTP and HTTPS on sockets that confined passes, reads the site in /usr/share, keeps its certificates
+# in /var/lib/httpsd, obtains them over HTTPS, and proxies the MTA-STS and Web Key Directory names to the socket of
+# solomail in /run/httpsd-backends.
+confined_serve_passed_socket(httpsd_t, tcp_socket)
+files_read_usr_files(httpsd_t)
+corenet_tcp_connect_http_port(httpsd_t)
+allow httpsd_t self:unix_stream_socket create_socket_perms;
+confined_connect_passed_socket(httpsd_t, httpsd_backend_runtime_t)
+confined_manage_tree(httpsd_t, httpsd_data_t)
 
 ########################################
 # tcpair accepts clients and the agent on TCP sockets that confined passes, and keeps its key in

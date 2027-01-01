@@ -21,7 +21,6 @@ type Settings struct {
 	TestInstanceType                          string
 	BuildFedoraRelease                        int
 	Domain                                    string
-	ACMEEmail                                 string
 	WebsiteAliasDomains                       []string
 	MailUser                                  string
 	MailAliasDomains                          []string
@@ -166,7 +165,7 @@ func listFailure(key string, items []string, present bool) string {
 
 // Load reads the settings file at path. It rejects an unknown key, a missing key other than RELEASE_TEST_DOMAIN, an empty string,
 // a number below 1, an empty or repeated list item, an MTA-STS mode outside RFC 8461, and an empty
-// WEBSITE_ALIAS_DOMAINS, whose domains are the address of the Caddyfile's redirect site.
+// WEBSITE_ALIAS_DOMAINS, whose value Parameter Store would reject.
 func Load(path string) (Settings, string) {
 	var settings Settings
 	content, ok := machine.ReadFile(path)
@@ -203,8 +202,6 @@ func Load(path string) (Settings, string) {
 			settings.BuildFedoraRelease, failure = readInteger(content, at, key)
 		case "DOMAIN":
 			settings.Domain, failure = readText(content, at, key)
-		case "ACME_EMAIL":
-			settings.ACMEEmail, failure = readText(content, at, key)
 		case "WEBSITE_ALIAS_DOMAINS":
 			settings.WebsiteAliasDomains, hasWebsiteAliasDomains, failure = readList(content, at, key)
 		case "MAIL_USER":
@@ -320,7 +317,6 @@ func Load(path string) (Settings, string) {
 		textFailure("TEST_INSTANCE_TYPE", settings.TestInstanceType),
 		countFailure("BUILD_FEDORA_RELEASE", settings.BuildFedoraRelease),
 		textFailure("DOMAIN", settings.Domain),
-		textFailure("ACME_EMAIL", settings.ACMEEmail),
 		listFailure("WEBSITE_ALIAS_DOMAINS", settings.WebsiteAliasDomains, hasWebsiteAliasDomains),
 		textFailure("MAIL_USER", settings.MailUser),
 		listFailure("MAIL_ALIAS_DOMAINS", settings.MailAliasDomains, hasMailAliasDomains),
@@ -378,7 +374,7 @@ func Load(path string) (Settings, string) {
 		return Settings{}, path + ": one of BUILD_PARAMETER_PATH and VM_PARAMETER_PATH starts with the other, so a key under one is also a key under the other"
 	}
 	if len(settings.WebsiteAliasDomains) == 0 {
-		return Settings{}, path + ": WEBSITE_ALIAS_DOMAINS is empty, and the Caddyfile's redirect site takes at least one domain"
+		return Settings{}, path + ": WEBSITE_ALIAS_DOMAINS is empty, and Parameter Store rejects an empty value"
 	}
 	mode := settings.MTASTSMode
 	if mode != "enforce" && mode != "testing" && mode != "none" {

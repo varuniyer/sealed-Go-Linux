@@ -35,7 +35,7 @@ func TestConfinedPathListsKeepSecretsFromOtherServices(t *testing.T) {
 	secretPaths := map[string][]string{
 		"/var/lib/boot-configuration": {"boot-configuration"},
 		"/var/lib/tailscale":          {"tailscaled"},
-		"/var/lib/caddy":              {"caddy"},
+		"/var/lib/httpsd":             {"httpsd"},
 		"/var/lib/solomail":           {"solomail"},
 		"/var/lib/david":              {"david"},
 		"/var/lib/diskey":             {"diskey"},
@@ -48,7 +48,7 @@ func TestConfinedPathListsKeepSecretsFromOtherServices(t *testing.T) {
 		"/run/boot-configuration":     {"boot-configuration", "tailscale-up"},
 		"/run/tailscale":              {"tailscaled", "tailscale-up"},
 		"/run/tailnet-backends":       {"tailscaled"},
-		"/run/caddy-backends":         {"caddy"},
+		"/run/httpsd-backends":        {"httpsd"},
 		"/run/report-deliveries":      {"solomail"},
 		"/run/release-fetcher":        {"update"},
 		"/dev/mapper":                 nil,

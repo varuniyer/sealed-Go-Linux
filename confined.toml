@@ -289,8 +289,8 @@ bind_udp_ports = [0]
 allowed_sockets = ["tcp4", "udp4"]
 read_paths = ["/etc"]
 write_paths = [
-  "/var/lib/boot-configuration", "/run/boot-configuration", "/run/caddy", "/run/tailscaled-environment", "/run/david",
-  "/run/solomail", "/run/diskey",
+  "/var/lib/boot-configuration", "/run/boot-configuration", "/run/tailscaled-environment", "/run/david", "/run/solomail",
+  "/run/diskey",
 ]
 
 [services.generate]
@@ -559,7 +559,7 @@ bind_udp_ports = [0]
 allowed_sockets = ["tcp4", "udp4", "unix"]
 listen = [
   "unix:/run/tailnet-backends/submission", "unix:/run/tailnet-backends/imap", "tcp:25",
-  "unix:/run/caddy-backends/mta-sts",
+  "unix:/run/httpsd-backends/mta-sts",
 ]
 read_paths = ["/etc", "/run/solomail"]
 connect_unix_paths = ["/run/report-deliveries"]
@@ -570,53 +570,30 @@ main_package_directory = "project-sources/solomail"
 settings = ["allowed_system_calls", "allowed_arguments"]
 
 [[services]]
-name = "caddy"
-selinux_context = "system_u:system_r:caddy_t:s0"
+name = "httpsd"
+selinux_context = "system_u:system_r:httpsd_t:s0"
 memory_max = "512M"
 destinations = ["resolvers", "tcp:public:443"]
 user_number = 2001
 group_number = 2001
 disk_max = "1G"
-owned_directories = ["/var/lib/caddy"]
+owned_directories = ["/var/lib/httpsd"]
 listen = ["tcp:80", "tcp:443"]
-environment = ["XDG_DATA_HOME=/var/lib"]
 restart = true
-command = ["/usr/libexec/caddy", "run", "--envfile", "/run/caddy/environment", "--config", "/etc/caddy/Caddyfile"]
+command = ["/usr/libexec/httpsd", "-configuration", "/etc/httpsd.toml"]
+arguments_file = "/run/boot-configuration/httpsd-arguments"
 connect_tcp_ports = [53, 443]
 bind_tcp_ports = []
-read_paths = ["/etc", "/usr/share", "/run/caddy"]
-connect_unix_paths = ["/run/caddy-backends"]
-write_paths = ["/var/lib/caddy"]
+read_paths = ["/etc", "/usr/share/site"]
+connect_unix_paths = ["/run/httpsd-backends"]
+write_paths = ["/var/lib/httpsd"]
 connect_udp_ports = [53]
 bind_udp_ports = [0]
 allowed_sockets = ["tcp4", "udp4", "unix"]
 
 [services.generate]
-system_call_list_file = "caddy-binary/caddy-system-calls.list"
+main_package_directory = "project-sources/httpsd"
 settings = ["allowed_system_calls", "allowed_arguments"]
-
-[services.allowed_arguments]
-clone = [{flags = [0x50f00]}] # a thread
-getsockopt = [
-  # 20 is SO_RCVTIMEO and 21 is SO_SNDTIMEO.
-  {level = ["SOL_SOCKET"], optname = ["SO_TYPE", "SO_ERROR", "SO_SNDBUF", "SO_RCVBUF", "SO_LINGER", 20, 21, "SO_PROTOCOL"]},
-  # 11 is TCP_INFO.
-  {level = ["IPPROTO_TCP"], optname = [11]},
-  # 103 is UDP_SEGMENT.
-  {level = ["IPPROTO_UDP"], optname = [103]},
-  # 284 is SOL_MPTCP, and 1 is MPTCP_INFO.
-  {level = [284], optname = [1]},
-]
-mmap = [{prot = ["PROT_READ", "PROT_WRITE"]}]
-setsockopt = [
-  # 8 is IP_PKTINFO, 10 is IP_MTU_DISCOVER, and 13 is IP_RECVTOS.
-  {level = ["IPPROTO_IP"], optname = [8, 10, 13]},
-  # 32 is SO_SNDBUFFORCE and 33 is SO_RCVBUFFORCE.
-  {level = ["SOL_SOCKET"], optname = ["SO_REUSEADDR", "SO_BROADCAST", "SO_SNDBUF", "SO_RCVBUF", "SO_KEEPALIVE", "SO_LINGER", "SO_REUSEPORT", 32, 33]},
-  {level = ["IPPROTO_TCP"], optname = ["TCP_NODELAY", "TCP_KEEPIDLE", "TCP_KEEPINTVL", "TCP_KEEPCNT", "TCP_USER_TIMEOUT"]},
-  # 23 is IPV6_MTU_DISCOVER, 49 is IPV6_RECVPKTINFO, and 66 is IPV6_RECVTCLASS.
-  {level = ["IPPROTO_IPV6"], optname = [23, "IPV6_V6ONLY", 49, 66]},
-]
 
 [[services]]
 name = "tcpair"

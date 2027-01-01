@@ -22,7 +22,7 @@ func (m *fakeMachine) parameters(values map[string]string) {
 }
 
 func bootParameters() map[string]string {
-	return map[string]string{"domain": "example.org\n", "acme-email": "me@example.org", "website-alias-domains": "a.net, b.net", "mail-alias-domains": "c.net, d.net",
+	return map[string]string{"domain": "example.org\n", "website-alias-domains": "a.net, b.net", "mail-alias-domains": "c.net, d.net",
 		"mail-user": "me", "dkim-selector": "sel1", "relay-host": "relay.example.com", "relay-username": "AKIAABCDEFGHIJKLMNOP", "mta-sts-mode": "enforce", "mta-sts-max-age": "604800",
 		"pending-secrets": `{"david-password-hash":"D","mail-password-hash":"M","relay-password":"R","dkim-key":"K\n","desec-token":"T","diskey-admin-password-hash":"G","diskey-server-keys":"server-keys S H","boot-request":"abc"}`}
 }
@@ -34,7 +34,7 @@ func TestBootConfiguration(t *testing.T) {
 		t.Fatalf("logs %v", m.logs)
 	}
 	for path, want := range map[string]string{
-		"/run/caddy/environment":    "DOMAIN=example.org\nACME_EMAIL=me@example.org\nWEBSITE_ALIAS_DOMAINS=a.net  b.net\nMTA_STS_ALIAS_NAMES=mta-sts.c.net mta-sts.d.net\nOPENPGPKEY_NAME=\n",
+		"/runtime/httpsd-arguments": "-primary-name\nexample.org\n-alias-names\na.net,b.net\n-proxied-names\nmta-sts.example.org,mta-sts.c.net,mta-sts.d.net\n",
 		"/runtime/david-arguments":  "-user\nme\n",
 		"/runtime/diskey-arguments": "-jobs-listen\nfd/4\n-server-keys\n/run/diskey/server-keys\n",
 		"/runtime/solomail-arguments": "-hostname\nmail.example.org\n-recipients\nexample.org, c.net, d.net\n-user\nme\n-relay\nrelay.example.com:465\n-relay-user\nAKIAABCDEFGHIJKLMNOP\n" +
@@ -69,7 +69,7 @@ func TestBootConfigurationOfALaterBoot(t *testing.T) {
 	if !BootConfiguration("/store", "/runtime") {
 		t.Fatalf("logs %v", m.logs)
 	}
-	if !strings.HasSuffix(m.files["/run/caddy/environment"], "MTA_STS_ALIAS_NAMES=\nOPENPGPKEY_NAME=\n") || !strings.Contains(m.files["/runtime/solomail-arguments"], "-recipients\nexample.org\n") {
+	if m.files["/runtime/httpsd-arguments"] != "-primary-name\nexample.org\n-alias-names\na.net,b.net\n-proxied-names\nmta-sts.example.org\n" || !strings.Contains(m.files["/runtime/solomail-arguments"], "-recipients\nexample.org\n") {
 		t.Errorf("files %v", m.files)
 	}
 	// The store of this VM lacks diskey-server-keys, so diskey listens on the tailnet's socket alone.
@@ -91,14 +91,14 @@ func TestBootConfigurationWithAPGPKey(t *testing.T) {
 	if !BootConfiguration("/store", "/runtime") {
 		t.Fatalf("logs %v", m.logs)
 	}
-	if !strings.HasSuffix(m.files["/run/caddy/environment"], "\nOPENPGPKEY_NAME=openpgpkey.example.org\n") ||
+	if !strings.HasSuffix(m.files["/runtime/httpsd-arguments"], "\n-proxied-names\nmta-sts.example.org,mta-sts.c.net,mta-sts.d.net,openpgpkey.example.org\n") ||
 		!strings.HasSuffix(m.files["/runtime/solomail-arguments"], "\n-pgp-public-key\n/etc/solomail/pgp-public-key.gpg\n") {
 		t.Errorf("files %v", m.files)
 	}
 }
 
 func TestBootConfigurationStops(t *testing.T) {
-	for key, value := range map[string]string{"domain": "a b", "acme-email": "a@b.org\nx", "website-alias-domains": ",", "mail-alias-domains": "a.net,b.net",
+	for key, value := range map[string]string{"domain": "a b", "website-alias-domains": ",", "mail-alias-domains": "a.net,b.net",
 		"mail-user": "a b", "dkim-selector": "ü", "relay-host": "relay", "relay-username": "short", "mta-sts-mode": "", "mta-sts-max-age": "1\n2", "pending-secrets": `{"../x":"y"}`} {
 		m := installFakeMachine(t)
 		values := bootParameters()
@@ -130,7 +130,7 @@ func TestOnlyTheReleaseTestVMTakesStagingCertificates(t *testing.T) {
 		}
 		m.awsAnswers[`ssm AmazonSSM.GetParametersByPath {"Path":"`+path+`"}`] = `{"Parameters":[]}`
 		for key, value := range map[string]string{
-			"domain": "test.example", "acme-email": "a@test.example", "website-alias-domains": "www.test.example", "mail-alias-domains": ",",
+			"domain": "test.example", "website-alias-domains": "www.test.example", "mail-alias-domains": ",",
 			"mail-user": "test", "dkim-selector": "test", "relay-host": "relay.test.example", "relay-username": "RELEASETESTRELAYUSER",
 			"mta-sts-mode": "testing", "mta-sts-max-age": "86400",
 		} {

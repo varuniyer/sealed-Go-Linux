@@ -251,7 +251,6 @@ var _ = declare(&stage{name: "rootfs", steps: func(r *stageRoot) {
 	r.copyFrom(selinuxPolicy, "/", "/selinux-policy/")
 	r.copyFrom(caCertificates, "/etc/ssl/certs/", "/ca-certificates.crt")
 	r.copy("/etc/", "etc/")
-	r.copy("/usr/libexec/", "caddy-binary/caddy")
 	r.copy("/usr/libexec/", "project-binaries/")
 	r.copyFrom(tailscaleRelease, "/usr/bin/", "/tailscale/")
 	r.copyFrom(commandsCompile, "/usr/libexec/", "/usr/local/bin/vm-setup", "/usr/local/bin/boot-configuration",
@@ -259,7 +258,6 @@ var _ = declare(&stage{name: "rootfs", steps: func(r *stageRoot) {
 	r.copy("/usr/lib/modules/", "kernel-modules/")
 	r.copy("/usr/share/site/", "site/")
 	r.copy("/usr/lib/modules-load.d/", "modules-load.d/")
-	r.copy("/etc/caddy/Caddyfile", "caddy/Caddyfile")
 	r.copyFrom(confinedConfiguration, "/etc/confined.json", "/confined.json")
 	r.copy("/etc/erofs-verity-image/", "erofs-verity-image/")
 	r.disconnected = true

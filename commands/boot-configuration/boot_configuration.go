@@ -8,7 +8,7 @@ import (
 )
 
 // fetchMatchingParameter returns the Parameter Store value of key and fails unless the whole value
-// matches the pattern that patternName names. Caddy and mail senders parse the files that hold the value.
+// matches the pattern that patternName names. confined, httpsd, and mail senders parse the files that hold the value.
 func fetchMatchingParameter(key string, patternName string) (string, bool) {
 	answer, ok := readParameterValue(key)
 	if !ok {
@@ -65,35 +65,26 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 	if !ok {
 		return false
 	}
-	acmeEmail, ok := fetchMatchingParameter("acme-email", "email-address")
-	if !ok {
-		return false
-	}
 	websiteAliasDomains, ok := fetchMatchingParameter("website-alias-domains", "hostname-list")
 	if !ok {
 		return false
 	}
-	// An empty list of mail alias domains is stored as ",". Caddy serves the MTA-STS policy under
-	// mta-sts.<alias> for each mail alias domain.
+	// An empty list of mail alias domains is stored as ",". httpsd proxies the MTA-STS policy under mta-sts.<DOMAIN>
+	// and under mta-sts.<alias> for each mail alias domain.
 	mailAliasDomains, ok := fetchMatchingParameter("mail-alias-domains", "mail-alias-domains")
 	if !ok {
 		return false
 	}
-	mtaSTSAliasNames := ""
+	proxiedNames := "mta-sts." + domain
 	recipients := domain
 	if mailAliasDomains != "," {
-		mtaSTSAliasNames = "mta-sts." + strings.ReplaceAll(mailAliasDomains, ", ", " mta-sts.")
+		proxiedNames += ",mta-sts." + strings.ReplaceAll(mailAliasDomains, ", ", ",mta-sts.")
 		recipients += ", " + mailAliasDomains
 	}
+	// While the image has a public key, httpsd also proxies the Web Key Directory.
 	publishesPGPKey := commands.PublishesPGPKey("/", fileExists)
-	// Caddy reads this file with --envfile and fills the Caddyfile's {$VAR} placeholders from it.
-	caddyEnvironment := "DOMAIN=" + domain + "\nACME_EMAIL=" + acmeEmail + "\nWEBSITE_ALIAS_DOMAINS=" + strings.ReplaceAll(websiteAliasDomains, ",", " ") + "\nMTA_STS_ALIAS_NAMES=" + mtaSTSAliasNames + "\nOPENPGPKEY_NAME="
 	if publishesPGPKey {
-		caddyEnvironment += commands.PGPKeyNameOf(domain)
-	}
-	if !writeFile("/run/caddy/environment", caddyEnvironment+"\n") {
-		logLine("Writing /run/caddy/environment failed.")
-		return false
+		proxiedNames += "," + commands.PGPKeyNameOf(domain)
 	}
 
 	// TS_DEBUG_ENV_FILE in /etc/confined.json names this file for tailscaled. Only the release test VM's instance role
@@ -156,6 +147,8 @@ func BootConfiguration(stateDirectory string, runtimeDirectory string) bool {
 	}{
 		{"david-arguments", []string{"-user", mailUser}},
 		{"diskey-arguments", diskeyArguments},
+		// httpsd takes each list as one argument, with a comma between its names.
+		{"httpsd-arguments", []string{"-primary-name", domain, "-alias-names", strings.ReplaceAll(websiteAliasDomains, ", ", ","), "-proxied-names", proxiedNames}},
 		{"solomail-arguments", solomailArguments},
 	} {
 		content := ""

@@ -46,7 +46,6 @@ func makeVarDirectories() error {
 		user, group int
 	}{
 		{"/var/lib", 0o755, -1, -1},
-		{"/run/caddy", 0o755, -1, -1},
 		{"/run/tailscaled-environment", 0o755, -1, -1},
 		{"/var/lib/boot-configuration", 0o700, -1, -1},
 		{"/run/boot-configuration", 0o700, -1, -1},
@@ -61,9 +60,9 @@ func makeVarDirectories() error {
 		{"/run/tailscale", 0o755, tailscaleID, tailscaleID},
 		{"/var/lib/tailscale", 0o700, tailscaleID, tailscaleID},
 		{"/run/tailnet-backends", 0o710, -1, tailscaleID},
-		{"/var/lib/caddy", 0o700, -1, -1},
-		// caddy's group alone enters the directory of the socket that confined makes for solomail's MTA-STS listener.
-		{"/run/caddy-backends", 0o710, -1, caddyID},
+		{"/var/lib/httpsd", 0o700, -1, -1},
+		// httpsd's group alone enters the directory of the socket that confined makes for solomail's MTA-STS listener.
+		{"/run/httpsd-backends", 0o710, -1, httpsdID},
 		// Only root, which update runs as, reaches the socket of release-fetcher in this directory.
 		{"/run/release-fetcher", 0o700, -1, -1},
 		// solomail's group alone enters the directory of the socket on which report-server takes its mail.
@@ -80,7 +79,7 @@ func makeVarDirectories() error {
 	if err := chownTree("/var/lib/tailscale", tailscaleID, tailscaleID); err != nil {
 		return err
 	}
-	if err := chownTree("/var/lib/caddy", caddyID, caddyID); err != nil {
+	if err := chownTree("/var/lib/httpsd", httpsdID, httpsdID); err != nil {
 		return err
 	}
 	if !relabelTrees(relabeled...) {

@@ -12,7 +12,7 @@
 /usr/libexec/david	--	gen_context(system_u:object_r:david_exec_t,s0)
 /usr/libexec/report-server	--	gen_context(system_u:object_r:report_server_exec_t,s0)
 /usr/libexec/solomail	--	gen_context(system_u:object_r:solomail_exec_t,s0)
-/usr/libexec/caddy	--	gen_context(system_u:object_r:caddy_exec_t,s0)
+/usr/libexec/httpsd	--	gen_context(system_u:object_r:httpsd_exec_t,s0)
 /usr/libexec/tcpair	--	gen_context(system_u:object_r:tcpair_exec_t,s0)
 
 /var/lib/tailscale(/.*)?	gen_context(system_u:object_r:tailscaled_data_t,s0)
@@ -20,7 +20,7 @@
 /var/lib/david(/.*)?		gen_context(system_u:object_r:david_data_t,s0)
 /var/lib/report-server(/.*)?	gen_context(system_u:object_r:report_server_data_t,s0)
 /var/lib/solomail(/.*)?		gen_context(system_u:object_r:solomail_data_t,s0)
-/var/lib/caddy(/.*)?		gen_context(system_u:object_r:caddy_data_t,s0)
+/var/lib/httpsd(/.*)?		gen_context(system_u:object_r:httpsd_data_t,s0)
 /var/lib/tcpair(/.*)?	gen_context(system_u:object_r:tcpair_data_t,s0)
 
 # vm-setup image makes this file, into which dhcp-client writes the resolvers of each lease.
@@ -33,9 +33,8 @@
 /run/diskey-certificate(/.*)?		gen_context(system_u:object_r:diskey_runtime_t,s0)
 /run/david(/.*)?			gen_context(system_u:object_r:david_runtime_t,s0)
 /run/solomail(/.*)?			gen_context(system_u:object_r:solomail_runtime_t,s0)
-/run/caddy(/.*)?			gen_context(system_u:object_r:caddy_runtime_t,s0)
 /run/tailnet-backends(/.*)?		gen_context(system_u:object_r:tailnet_runtime_t,s0)
-/run/caddy-backends(/.*)?		gen_context(system_u:object_r:caddy_backend_runtime_t,s0)
+/run/httpsd-backends(/.*)?		gen_context(system_u:object_r:httpsd_backend_runtime_t,s0)
 /run/release-fetcher(/.*)?		gen_context(system_u:object_r:release_fetcher_runtime_t,s0)
 /run/report-deliveries(/.*)?		gen_context(system_u:object_r:report_delivery_runtime_t,s0)
 

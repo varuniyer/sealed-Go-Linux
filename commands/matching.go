@@ -13,8 +13,6 @@ func ValuePattern(patternName string) (string, bool) {
 	switch patternName {
 	case "hostname":
 		return hostname, true
-	case "email-address":
-		return "[A-Za-z0-9._+-]+@" + hostname, true
 	case "hostname-list":
 		return hostnames, true
 	case "mail-alias-domains":

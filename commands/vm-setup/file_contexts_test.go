@@ -28,12 +28,12 @@ func TestFileContextsAgainstLibselinux(t *testing.T) {
 		t.Fatal(err)
 	}
 	paths := []string{"/dev", "/dev/null", "/dev/console", "/dev/tpm0", "/dev/tpmrm0", "/dev/ptp0", "/dev/ptp_ena", "/dev/mapper/control",
-		"/dev/mapper/var", "/dev/nvme0n1p1", "/dev/dm-0", "/dev/urandom", "/dev/pts/0", "/dev/shm", "/run", "/run/caddy", "/run/caddy/environment",
+		"/dev/mapper/var", "/dev/nvme0n1p1", "/dev/dm-0", "/dev/urandom", "/dev/pts/0", "/dev/shm", "/run", "/run/httpsd-backends", "/run/httpsd-backends/mta-sts",
 		"/run/tailscale/tailscaled.sock", "/run/boot-configuration", "/run/lock", "/run/diskey/key.pem", "/run/erofs-verity-image/esp",
-		"/run/tailnet-backends/imap", "/var", "/var/lib", "/var/lib/caddy/certificates/a.crt", "/var/lib/tailscale/tailscaled.state",
+		"/run/tailnet-backends/imap", "/var", "/var/lib", "/var/lib/httpsd/certificates.json", "/var/lib/tailscale/tailscaled.state",
 		"/var/lib/boot-configuration", "/var/lib/diskey", "/var/lib/david", "/var/lib/solomail", "/var/tmp", "/var/run", "/var/lock",
 		"/var/log", "/etc/resolv.conf", "/etc/passwd", "/etc/shadow", "/etc/hosts", "/etc/confined.json", "/usr/libexec/confined/init",
-		"/usr/libexec/caddy", "/usr/bin/tailscaled", "/usr/lib/modules/7/modules.dep", "/home/user/.ssh/id_ed25519"}
+		"/usr/libexec/httpsd", "/usr/bin/tailscaled", "/usr/lib/modules/7/modules.dep", "/home/user/.ssh/id_ed25519"}
 	for _, root := range []string{"/dev", "/etc", "/run", "/var/lib", "/usr/bin", "/usr/libexec"} {
 		filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 			if err == nil && len(paths) < 6000 && !strings.ContainsAny(path, " \n") {

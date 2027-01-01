@@ -20,7 +20,6 @@ const (
 	DKIMKeySecret            = "dkim-key"
 	TailscaleAuthKeySecret   = "tailscale-auth-key"
 	BootRequestSecret        = "boot-request"
-	ACMEEmail                = "acme-email"
 	DesecTokenID             = "desec-token-id"
 	DKIMPublicKey            = "dkim-public-key"
 	DKIMSelector             = "dkim-selector"

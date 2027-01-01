@@ -525,12 +525,14 @@ Resources:
           FromPort: 443
           ToPort: 443
           CidrIp: 0.0.0.0/0
-  # The release test's VM accepts only a build's request to Caddy, and the build reaches its other services over
+  # The release test's VM accepts only a build's request to httpsd, and the build reaches its other services over
   # the test tailnet.
   ReleaseTestSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
       GroupName: sealed-go-linux-release-test-vm
+      # The description names Caddy and stays as it is, because a changed description replaces the group, and
+      # CloudFormation refuses to replace a named resource.
       GroupDescription: Caddy from the build instances
       SecurityGroupIngress:
         - IpProtocol: tcp

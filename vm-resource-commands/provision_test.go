@@ -69,11 +69,11 @@ func TestProvisionCreatesTheDeployment(t *testing.T) {
 	if values["dkim-public-key"] != base64.StdEncoding.EncodeToString(dkimPublic) {
 		t.Error("the DKIM public key is not the pending key's")
 	}
-	if want := []string{"acme-email", "desec-token-id", "dkim-public-key", "dkim-selector", "domain", "mail-alias-domains", "mail-user", "mta-sts-max-age", "mta-sts-mode", "pending-secrets", "relay-host", "relay-username", "website-alias-domains"}; !slices.Equal(slices.Sorted(maps.Keys(values)), want) {
+	if want := []string{"desec-token-id", "dkim-public-key", "dkim-selector", "domain", "mail-alias-domains", "mail-user", "mta-sts-max-age", "mta-sts-mode", "pending-secrets", "relay-host", "relay-username", "website-alias-domains"}; !slices.Equal(slices.Sorted(maps.Keys(values)), want) {
 		t.Errorf("provision wrote VM parameters %v, want %v", slices.Sorted(maps.Keys(values)), want)
 	}
 	for key, want := range map[string]string{
-		"acme-email": "acme@example.org", "domain": "example.org", "mail-user": "mailbox", "dkim-selector": "mail",
+		"domain": "example.org", "mail-user": "mailbox", "dkim-selector": "mail",
 		"website-alias-domains": "example.net, www.example.org", "mail-alias-domains": "example.net",
 		"mta-sts-mode": "enforce", "mta-sts-max-age": "604800",
 	} {

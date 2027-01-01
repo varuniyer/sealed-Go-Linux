@@ -127,7 +127,6 @@ func newFakeAccount(t *testing.T) *fakeAccount {
 		t.Fatal(failure)
 	}
 	deploymentSettings.Domain = "example.org"
-	deploymentSettings.ACMEEmail = "acme@example.org"
 	deploymentSettings.MailUser = "mailbox"
 	deploymentSettings.WebsiteAliasDomains = []string{"example.net", "www.example.org"}
 	deploymentSettings.MailAliasDomains = []string{"example.net"}

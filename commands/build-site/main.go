@@ -29,8 +29,8 @@ func run(name string, arguments ...string) error {
 	return execute.Run(exec.Command(name, arguments...))
 }
 
-// renderAndCompress has Hugo write the site to public/ and writes the gzip and Brotli copies that Caddy's file server
-// serves in place of each text file.
+// renderAndCompress has Hugo write the site to public/ and writes the gzip and Brotli copies that httpsd serves in
+// place of each text file.
 func renderAndCompress() error {
 	if err := run("hugo", "build", "--minify"); err != nil {
 		return err
