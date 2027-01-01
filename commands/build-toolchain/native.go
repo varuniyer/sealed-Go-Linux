@@ -98,9 +98,6 @@ func (b *builder) nativeSteps() []step {
 		{"curl", "curl", b.withoutStatic("--with-openssl", "--without-libpsl", "--disable-ldap", "--disable-docs",
 			"--with-ca-bundle=/etc/ssl/certs/ca-certificates.crt")},
 		{"git", "git", b.runEach(b.makeCommand(gitOptions...), append([]string{"make"}, append(gitOptions, "install")...))},
-		// git verifies Caddy's tag with ssh-keygen, under keys that are all Ed25519.
-		{"openssh", "openssh", b.runEach(append(configure, "--without-openssl", "--without-zlib", "--sysconfdir=/etc/ssh"),
-			b.makeCommand("ssh-keygen"), []string{"install", "-m755", "ssh-keygen", "/usr/bin/ssh-keygen"})},
 		{"libgpg-error", "libgpg-error", b.withoutStatic("--disable-doc")},
 		{"libgcrypt", "libgcrypt", b.withoutStatic("--disable-doc")},
 		{"libassuan", "libassuan", b.withoutStatic("--disable-doc")},

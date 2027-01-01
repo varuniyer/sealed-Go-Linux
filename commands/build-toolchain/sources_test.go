@@ -29,8 +29,8 @@ func TestNewestAndAddress(t *testing.T) {
 	}
 }
 
-func TestPatchNumberOrderAndSeries(t *testing.T) {
-	if version, ok := newest(`href="openssh-9.9p2.tar.gz" href="openssh-10.6p1.tar.gz" href="openssh-10.6p2.tar.gz"`, listedPattern("openssh-{version}.tar.gz")); !ok || version != "10.6p2" {
+func TestReleaseOrderAndSeries(t *testing.T) {
+	if version, ok := newest(`href="git-2.9.5.tar.xz" href="git-2.10.1.tar.xz" href="git-2.10.0.tar.xz"`, listedPattern("git-{version}.tar.xz")); !ok || version != "2.10.1" {
 		t.Errorf("version = %q, %v", version, ok)
 	}
 	for _, s := range sources {

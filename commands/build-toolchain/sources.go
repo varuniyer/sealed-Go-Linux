@@ -29,17 +29,14 @@ type source struct {
 	topDirectory                              *string
 }
 
-// releaseNumber matches the digits and dots of a release's version, and versionPattern adds OpenSSH's patch number.
-const (
-	releaseNumber  = `[0-9]+(?:\.[0-9]+)*`
-	versionPattern = releaseNumber + `(?:p[0-9]+)?`
-)
+// releaseNumber matches the digits and dots of a release's version.
+const releaseNumber = `[0-9]+(?:\.[0-9]+)*`
 
 const gnu = "https://mirrors.kernel.org/gnu/"
 
 // listedPattern matches a link to the file of a release, whose name has {version} where the version stands.
 func listedPattern(name string) string {
-	return `href="[^"]*?` + strings.Replace(regexp.QuoteMeta(name), `\{version\}`, "("+versionPattern+`)`, 1) + `"`
+	return `href="[^"]*?` + strings.Replace(regexp.QuoteMeta(name), `\{version\}`, "("+releaseNumber+`)`, 1) + `"`
 }
 
 // indexedSource is a release whose file lies under its index.
@@ -123,8 +120,6 @@ var sources = []source{
 	{name: "curl", index: "https://curl.se/download.html", listed: listedPattern("curl-{version}.tar.xz"),
 		url: "https://curl.se/download/curl-{version}.tar.xz", keys: "curl.asc", signature: ".asc"},
 	indexedSource("git", kernelOrg+"software/scm/git/", listedPattern("git-{version}.tar.xz"), "git-{version}.tar.xz", "git.asc", "tar"),
-	indexedSource("openssh", "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/", listedPattern("openssh-{version}.tar.gz"), "openssh-{version}.tar.gz",
-		"openssh.asc", ".asc"),
 	gnupgSource("libgpg-error"),
 	gnupgSource("libgcrypt"),
 	gnupgSource("libassuan"),
@@ -143,8 +138,7 @@ func newest(listing, pattern string) (string, bool) {
 		return "", false
 	}
 	return slices.MaxFunc(versions, func(a, b string) int {
-		separates := func(r rune) bool { return r == '.' || r == 'p' }
-		return slices.CompareFunc(strings.FieldsFunc(a, separates), strings.FieldsFunc(b, separates), func(m, n string) int {
+		return slices.CompareFunc(strings.Split(a, "."), strings.Split(b, "."), func(m, n string) int {
 			first, _ := strconv.Atoi(m)
 			second, _ := strconv.Atoi(n)
 			return cmp.Compare(first, second)
@@ -161,8 +155,8 @@ func (s source) newestVersion(answer string) (string, bool) {
 	} else {
 		version, ok = newest(answer, s.listed)
 	}
-	// A version reaches a URL and a directory name, so it holds digits and dots alone, and OpenSSH's patch number.
-	return version, ok && regexp.MustCompile(`\A`+versionPattern+`\z`).MatchString(version)
+	// A version reaches a URL and a directory name, so it holds digits and dots alone.
+	return version, ok && regexp.MustCompile(`\A`+releaseNumber+`\z`).MatchString(version)
 }
 
 // address returns the archive's URL for the version, where {version} stands for it, {major} for its first number,
